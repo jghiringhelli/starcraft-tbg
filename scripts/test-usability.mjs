@@ -541,6 +541,8 @@ export class Driver {
         c.record('Planet hover: order-stack tooltip lists stacked orders (1. faction kind …)',
           /^1\. \w+/.test(title) && title.includes(this.human), title.replace(/\n/g, ' / '));
         c.record('Order token appears on the planet after placement', (await hint.locator('.order-token').count()) > 0);
+        const leaks = title.split('\n').filter((l) => !l.includes(` ${this.human} `) && !/\(face down\)$/.test(l));
+        c.record('Opponents\' orders are face down (owner only, never the kind)', leaks.length === 0, leaks.join(' / ') || title.replace(/\n/g, ' / '));
       } else {
         c.record('Order token appears on the planet after placement', false, `no .order-stack-hint on ${placedOn}`);
       }

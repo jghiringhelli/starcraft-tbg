@@ -4367,6 +4367,42 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
     && Object.values(out.planets).every((pl) => pl.orderStack.length === 0));
 }
 
+// Host migration: a session journal (start state + human/AI predicate results + AI hook results +
+// answers), sent over the wire, rebuilds the paused session exactly — even with differently
+// seeded agents on the new host (their results are replayed, not re-run).
+{
+  const { newJournal, sessionFromJournal, replayJournal } = await import('../src/net/journal');
+  let g = newGame('base+bw', ['raynor', 'tassadar', 'overmind'], 4242);
+  const planner = makeLeaderAgent(7);
+  const agents = new Map<FactionId, ReturnType<typeof planner>>();
+  const agentFor = (seat: FactionId) => { let a = agents.get(seat); if (!a) { a = planner(seat); agents.set(seat, a); } return a; };
+  let checkedRounds = 0; let replayOk = true; let paused = 0;
+  for (let round = 0; round < 4 && !g.winner; round++) {
+    for (let guard = 0; guard < 60; guard++) {
+      const seat = nextPlanningSeat(g); if (!seat) break;
+      const legal = legalPlanningActions(g, seat); if (legal.length === 0) break;
+      g = placeOrder(g, seat, agentFor(seat).planOrder(g, seat, legal));
+    }
+    if (g.phase !== 'planning' && g.phase !== 'execution') break;
+    const deps = { agentFor, isAi: (s: FactionId) => s !== 'raynor', isHuman: (s: FactionId) => s === 'raynor' };
+    const j = newJournal({ kind: 'execution' }, g);
+    let sess = sessionFromJournal(j, deps);
+    for (let k = 0; k < 3 && !sess.done; k++) { j.answers.push({ a: AI_TAKEOVER }); sess = resumeExecution(sess, AI_TAKEOVER); }
+    if (!sess.done) {
+      paused++;
+      const other = makeLeaderAgent(999);
+      const wire = JSON.parse(JSON.stringify(j));
+      const r = replayJournal(wire, { ...deps, agentFor: (s) => other(s) });
+      replayOk &&= !r.session.done && JSON.stringify(r.session.working) === JSON.stringify(sess.working)
+        && JSON.stringify(r.session.pendingChoice) === JSON.stringify(sess.pendingChoice);
+    }
+    while (!sess.done) sess = resumeExecution(sess, AI_TAKEOVER);
+    g = runRegroup(sess.state!);
+    checkedRounds++;
+  }
+  check(`Host migration: a replayed session journal lands on the same state and pending decision (${paused} paused sessions)`, replayOk && paused > 0 && checkedRounds > 0);
+}
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
 

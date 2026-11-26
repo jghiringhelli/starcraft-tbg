@@ -9,10 +9,10 @@
 // for that physical act: connected planets settle near each other, unconnected ones spread out,
 // so the on-screen graph reads the same way a table full of connected hex tiles would.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { GameState, PlanetId } from '../engine/types';
+import type { FactionId, GameState, PlacedOrder, PlanetId } from '../engine/types';
 import type { PlanningAction } from '../engine/index';
 import { CATALOG } from '../engine/index';
-import { unitArt, planetArt, baseTokenArt } from '../assets/art';
+import { unitArt, planetArt, baseTokenArt, orderTokenArt } from '../assets/art';
 import { computeForceLayout } from './forceLayout';
 import PlanetDetail from './PlanetDetail';
 import { useGalaxyBackground } from './galaxyBackground';
@@ -29,6 +29,26 @@ export const FACTION_COLOR: Record<string, string> = {
 const YIELD_ICON: Record<string, string> = { minerals: '⛏️', gas: '💨', conquest: '🏆', none: '⬡' };
 
 export const ORDER_ICON: Record<string, string> = { build: '🔨', mobilize: '⚔️', research: '🔬', defend: '🛡️' };
+
+function orderLabel(o: PlacedOrder, faceUp: boolean): string {
+  if (!faceUp) return '(face down)';
+  return o.star ? 'Star order' : `${o.special ? 'special ' : ''}${o.kind}`;
+}
+
+/** One order token in a planet's stack: own orders face up, opponents' face down (owner only). */
+function OrderToken({ order: o, faceUp }: { order: PlacedOrder; faceUp: boolean }) {
+  const art = orderTokenArt(o.faction, o.kind);
+  const src = faceUp && !o.star ? art.front : orderTokenArt(o.faction, 'build').back;
+  return (
+    <span
+      className={`order-token ${faceUp ? '' : 'order-token--facedown'} ${o.special && faceUp ? 'order-token--special' : ''}`}
+      style={{ background: FACTION_COLOR[o.faction] ?? '#888' }}
+    >
+      {src ? <img src={src} alt="" /> : faceUp ? (o.star ? '✪' : `${o.special ? '★' : ''}${ORDER_ICON[o.kind]}`) : ''}
+      {src && faceUp && (o.special || o.star) ? <span className="order-token__badge">{o.star ? '✪' : '★'}</span> : null}
+    </span>
+  );
+}
 
 const RECT_STORE_KEY = 'sc-tbg-planet-layout';
 const LOCK_STORE_KEY = 'sc-tbg-planet-layout-locked';
@@ -162,6 +182,10 @@ function pieSlicePath(cx: number, cy: number, r: number, centerDeg: number, widt
 }
 
 interface Props {
+  // Seats this screen plays: their order tokens show face up; every other order on the board is
+  // face down (StarCraft_rules.pdf.txt p.11 "placing it facedown ... prevents opposing players from
+  // seeing what type of order it is") — only its owner (token colour) is public.
+  viewers?: FactionId[];
   // Only `planets`/`routes` are read — a `Pick` (not the full `GameState`) lets this component
   // double as the interactive galaxy-setup map (GalaxySetupScreen), which carries a
   // GalaxySetupState rather than a finished GameState until `finalizeGalaxySetup` runs.
@@ -199,7 +223,7 @@ interface Props {
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 
-export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selectablePlanets, factions, pendingActionKind, onPendingActionConsumed, focusPlanet }: Props) {
+export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selectablePlanets, factions, pendingActionKind, onPendingActionConsumed, focusPlanet, viewers = [] }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef(new Map<string, HTMLDivElement>());
@@ -663,17 +687,9 @@ export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selecta
               {planet.orderStack.length > 0 && (
                 <div
                   className="order-stack-hint"
-                  title={planet.orderStack.map((o, i) => `${i + 1}. ${o.faction}${o.special ? ' ★' : ''} ${o.kind}`).join('\n')}
+                  title={planet.orderStack.map((o, i) => `${i + 1}. ${o.faction} ${orderLabel(o, viewers.includes(o.faction))}`).join('\n')}
                 >
-                  {planet.orderStack.map((o, i) => (
-                    <span
-                      key={i}
-                      className="order-token"
-                      style={{ background: FACTION_COLOR[o.faction] ?? '#888' }}
-                    >
-                      {o.special ? '★' : ''}{ORDER_ICON[o.kind]}
-                    </span>
-                  ))}
+                  {planet.orderStack.map((o, i) => <OrderToken key={i} order={o} faceUp={viewers.includes(o.faction)} />)}
                 </div>
               )}
               {isOpen && onAct && actions.length > 0 && (

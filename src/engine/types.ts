@@ -259,7 +259,9 @@ export interface Choice {
   context: Record<string, unknown>;
 }
 
-export interface LogEntry { round: number; phase: Phase; seat?: FactionId; msg: string; }
+// `publicMsg`: what every other player sees when `msg` names something secret to `seat` (a
+// face-down order token, StarCraft_rules.pdf.txt p.11 "placing it facedown").
+export interface LogEntry { round: number; phase: Phase; seat?: FactionId; msg: string; publicMsg?: string; }
 
 export interface GameState {
   mode: Mode;

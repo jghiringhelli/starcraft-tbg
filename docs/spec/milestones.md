@@ -50,15 +50,17 @@
 - [x] UI refinement: combat window, modal decision window for every other decision (game locked
       until answered, minimize to observe, decision planet ringed on the map), live session state
       on screen, readable planet/area names.
-- [ ] Wire remaining art buckets found in the module (strategy/technology/combat cards, order
-      tokens, module tokens) into UI surfaces once M1/M2 model those systems.
+- [x] Remaining art buckets wired: order tokens (own face up / others face down), combat cards in
+      hand, building + module tokens on the faction sheet, faction icons (362/362 matched).
+- [x] Community testing: in-game "🐞 Report a bug" (state JSON + prefilled issue), README,
+      CONTRIBUTING, issue template, public GitHub Pages build.
 
 ## M5 — Online
 
 - [x] Host/join over PeerJS, lobby seat claims, every human decides from their own browser.
 - [x] Heartbeat, AI takeover of dropped seats, auto-reconnect / reload / new-tab rejoin
       ([`multiplayer.md`](multiplayer.md)).
-- [ ] Host migration (a host drop still ends the game).
+- [x] Host migration (a client takes over under the same code; paused sessions replayed from the journal).
 
 ## Verification commands
 
@@ -67,5 +69,5 @@ npm run typecheck   # tsc, no emit
 npm test            # M0 acceptance smoke
 npm run sim base 50 # batch telemetry (base | base+bw)
 npx tsx sim/arena.ts 100 random base+bw   # leader AI win rate vs a baseline
-npm run test:usability / test:multiplayer / test:reconnect / test:fullgame   # real-browser E2E (dev server :5175)
+npm run test:usability / test:multiplayer / test:reconnect / test:migration / test:fullgame   # real-browser E2E (dev server :5175)
 ```

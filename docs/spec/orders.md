@@ -9,6 +9,10 @@
 - Legality: a seat may place an order on a planet where it has a base/unit, **or** on a planet
   adjacent to one where it does. Orders are placed **face-down**, forming per-planet **order stacks**
   (last placed = top = executed first). Ownership + stack position are public; identity is hidden.
+  The UI enforces it per viewer: other seats' tokens render face down (owner colour/back only, kind
+  and gold/Star hidden — the VASSAL module has one back per faction), and the log shows them
+  `publicMsg` ("place an order (face down) on X") instead of the kind. The AI already scores only
+  the public owner of a stack top (`leader.ts`).
 - **Special (gold) orders:** base game — limited to the seat's count of R&D modules. Brood War — any
   number may be placed; execution is gated by the Special Order Pool / strategic areas instead.
 

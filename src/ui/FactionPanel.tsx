@@ -2,7 +2,7 @@
 import type { FactionId, GameState } from '../engine/types';
 import { CATALOG } from '../engine/index';
 import { unitsInPlay } from '../engine/board';
-import { factionPortrait, workerIcon } from '../assets/art';
+import { buildingArt, combatCardArt, factionIcon, factionPortrait, moduleArt, workerIcon } from '../assets/art';
 import { TECHNOLOGY_CARDS_BY_ID, technologyDeckFor, techIdOfCopy, techEffect } from '../data/decks/technologyCards';
 import { COMBAT_CARDS_BY_ID } from '../data/decks/combatCards';
 
@@ -11,6 +11,7 @@ export default function FactionPanel({ game, seat, isHuman }: { game: GameState;
   const def = CATALOG.factions[seat]!;
   const portrait = factionPortrait(seat);
   const worker = workerIcon(seat);
+  const icon = factionIcon(seat);
   const minerals = Object.values(f.resourceCards).filter((c) => c.type === 'minerals').reduce((n, c) => n + c.capacity, 0)
     + f.permanentResources.filter((c) => c.type === 'minerals').reduce((n, c) => n + c.capacity, 0);
   const gas = Object.values(f.resourceCards).filter((c) => c.type === 'gas').reduce((n, c) => n + c.capacity, 0)
@@ -52,7 +53,7 @@ export default function FactionPanel({ game, seat, isHuman }: { game: GameState;
       <div className="faction-panel__header">
         {portrait && <img className="faction-portrait" src={portrait} alt="" />}
         <div>
-          <strong>{def.leader}</strong>
+          <strong>{icon && <img className="icon-inline" src={icon} alt="" />} {def.leader}</strong>
           <div className="faction-panel__race">{def.race} · {def.color}{isHuman ? ' · you' : ''}</div>
         </div>
       </div>
@@ -67,6 +68,25 @@ export default function FactionPanel({ game, seat, isHuman }: { game: GameState;
           <div><dt>Conquest</dt><dd>{f.conquest}</dd></div>
           <div><dt>Buildings</dt><dd>{f.sheet.buildings.length}</dd></div>
         </dl>
+      )}
+      {!f.eliminated && (f.sheet.buildings.length > 0 || f.sheet.modules.length > 0) && (
+        <div className="faction-panel__availability faction-panel__sheet">
+          <div className="faction-panel__availability-title">Buildings &amp; modules</div>
+          <ul className="faction-panel__tokens">
+            {f.sheet.buildings.map((b) => {
+              const d = CATALOG.buildings[b];
+              const label = d ? `${d.buildingType} ${d.level}` : b;
+              const src = buildingArt(seat, b);
+              return <li key={b} title={label}>{src ? <img src={src} alt={label} /> : <span className="token-chip">{label}</span>}</li>;
+            })}
+            {f.sheet.modules.map((m, i) => {
+              const d = CATALOG.modules[m];
+              const label = `${d?.kind ?? m} module`;
+              const src = d ? moduleArt(seat, d.kind).front : undefined;
+              return <li key={`${m}-${i}`} title={label}>{src ? <img src={src} alt={label} /> : <span className="token-chip">{label}</span>}</li>;
+            })}
+          </ul>
+        </div>
       )}
       {!f.eliminated && availability.length > 0 && (
         <div className="faction-panel__availability">
@@ -110,9 +130,11 @@ export default function FactionPanel({ game, seat, isHuman }: { game: GameState;
               <ul className="faction-panel__availability-list">
                 {f.hand.map((id, i) => {
                   const card = COMBAT_CARDS_BY_ID.get(id);
+                  const src = combatCardArt(card?.art, seat);
+                  const text = card ? `${card.unitType} — ${card.attack}/${card.defense}${card.reinforcement ? ' (Reinforcement)' : ''}` : id;
                   return (
-                    <li key={`${id}-${i}`} title={card?.condition}>
-                      {card ? `${card.unitType} — ${card.attack}/${card.defense}${card.reinforcement ? ' (Reinforcement)' : ''}` : id}
+                    <li key={`${id}-${i}`} title={[text, card?.condition].filter(Boolean).join(' · ')} className={src ? 'has-card-art' : undefined}>
+                      {src ? <img className="hand-card-art" src={src} alt={text} /> : text}
                     </li>
                   );
                 })}

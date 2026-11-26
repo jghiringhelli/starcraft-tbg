@@ -15,6 +15,7 @@
     "test:usability:headed": "HEADED=1 node scripts/test-usability.mjs",
     "test:multiplayer": "node scripts/test-multiplayer.mjs",
     "test:reconnect": "node scripts/test-reconnect.mjs",
+    "test:migration": "node scripts/test-migration.mjs",
     "test:fullgame": "node scripts/test-fullgame.mjs"
   },
   "devDependencies": {

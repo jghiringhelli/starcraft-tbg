@@ -522,7 +522,7 @@ function* placeOrderSteps(next: GameState, seat: FactionId, a: PlanningAction, a
     const order: PlacedOrder = { faction: seat, kind: a.kind, special: a.special };
     if (a.star) { order.star = true; book.starPlaced = true; }
     planet.orderStack.unshift(order); // top of stack = executed first
-    log(next, { seat, msg: a.star ? `place the Star order on ${a.planet}` : `place ${a.special ? 'special ' : ''}${a.kind} on ${a.planet}${wasFree ? ' (Cerebrate Doggath: free order)' : ''}` });
+    log(next, { seat, msg: a.star ? `place the Star order on ${a.planet}` : `place ${a.special ? 'special ' : ''}${a.kind} on ${a.planet}${wasFree ? ' (Cerebrate Doggath: free order)' : ''}`, publicMsg: `place an order (face down) on ${a.planet}${wasFree ? ' (Cerebrate Doggath: free order)' : ''}` });
   }
   const stacked = a.kind !== 'defend' ? 1 : 0;
   if (wasFree) {

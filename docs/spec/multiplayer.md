@@ -61,9 +61,11 @@ history); this also simplified solo play's own code (no more `queue`/`queueIndex
 
 ### Known scope boundaries (disclosed, not hidden)
 
-- **Host drop ends the game**: the host is authoritative and holds the only live state; there is
-  no host migration. Clients see the reconnect banner and keep retrying until the host returns
-  with the same game (a host reload restarts the session).
+- **Split brain after migration**: if the old host only lost its network (tab still open) while a
+  client took over, the old host keeps a stale copy of the game alone until it reloads. Its
+  reloaded tab rejoins the new host as a client; nothing merges the stale copy.
+- **Broker id hold**: after an abrupt host loss (no clean close) the PeerJS broker may keep the
+  game code reserved for up to ~60 s; takeover attempts simply keep retrying until it frees.
 - `SeatView === GameState` today (M0 scope, `src/ai/types.ts`) — there is no hidden per-seat
   information in this port yet, so there is no "redact what a given peer can see" concern the
   net layer needs to enforce beyond seat ownership.
@@ -86,6 +88,17 @@ history); this also simplified solo play's own code (no more `queue`/`queueIndex
 - **Reload** rejoins automatically (game code + name kept in `sessionStorage` for the tab). A **new
   tab** joining with the same code is the same player (stable id in `localStorage`) and gets the
   seat back. **Leave game** / **kick** release the seat for good (the AI keeps it).
+- **Host migration** (`src/net/journal.ts`, `boardgame-kit` `createHost({ code, playerId })`):
+  when the host link is lost, each connected human client keeps retrying the join for
+  `6 s + rank × 6 s` (rank = order of its id among the connected human ids, so exactly one tries
+  first), then tries to **become the host under the same game code** — the broker id is the lock,
+  only one peer can hold it. The new host restores the last state it received (lobby, galaxy setup
+  or game), marks every other human disconnected (they rejoin it like any reconnect) and bumps the
+  version. A paused session is not lost: the host broadcasts a **session journal** with every
+  paused state (the op that started it, its start state, every live predicate result and AI hook
+  result, every answer so far), so the new host replays it deterministically to the exact same
+  pending decision. The old host's tab, on reload, rejoins as a client under its old id (`host`)
+  and gets its seat back.
 
 ## 2. Local save/load (`src/ui/persistence.ts`)
 
@@ -114,6 +127,11 @@ whenever an unfinished save is found on load; starting a new game (solo or hoste
   for a full round and the host never waits on it; on resume the client shows the reconnect banner,
   reconnects on its own, is resynced and plays its own decisions again; a reload rejoins; a closed
   tab + new tab joining with the code gets the seat back.
+- `npm run test:migration` (`scripts/test-migration.mjs`, dev server on :5175): host + client,
+  both modes. Execution is paused on the client's decision; the host's tab reloads; the client
+  takes over as host with the same decision still pending (journal replay), the old host rejoins
+  as a client and gets its seat back, and a full round is played with the roles swapped.
+  `npm test` also replays a journal (JSON round-trip, differently-seeded agent) to the same pause.
 - `npm run test:fullgame` (`scripts/test-fullgame.mjs`, dev server on :5175): exhaustive QA that
   plays COMPLETE games (to a winner) using only UI clicks — every seat human-driven, no AI seats.
   Scenarios: local and online × {1v1 base, 1v1 base+bw, FFA 6 base, FFA 6 base+bw, teams 2v2 base,

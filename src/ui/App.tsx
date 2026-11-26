@@ -4,7 +4,7 @@ import { LEADERSHIP_CARDS_BY_FACTION_STAGE, newGame, legalPlanningActions, place
 import type { PlanningAction, ExecutionSession, PendingChoice } from '../engine/index';
 
 /** Broadcast view while the host's session waits on a decision (see the broadcast effect). */
-type NetGameState = GameState & { netPending?: PendingChoice };
+type NetGameState = GameState & { netPending?: PendingChoice; netJournal?: SessionJournal };
 import { makeLeaderAgent } from '../ai/leader';
 import { agentDecisions } from '../ai/decisions';
 import type { Agent } from '../ai/types';
@@ -13,6 +13,7 @@ import GalaxySetupScreen from './GalaxySetupScreen';
 import type { GalaxySetupState, GalaxyAction } from '../engine/galaxySetup';
 import { beginGalaxySetup, currentGalaxyActor, autoResolveGalaxyStep, finalizeGalaxySetup, applyGalaxyAction } from '../engine/galaxySetup';
 import BoardPanel, { FACTION_COLOR, ORDER_ICON } from './BoardPanel';
+import BugReportButton from './BugReport';
 import FactionPanel from './FactionPanel';
 import ResearchBrowser from './ResearchBrowser';
 import LogPanel from './LogPanel';
@@ -31,6 +32,7 @@ import {
   emptyRoster, seatsOf, markDisconnected, markReconnected, type NetAction, type NetLobby, type NetState, type Roster, type SeatId,
 } from '../net/roles';
 import { applyRemoteAction, claimSeat as hostClaimSeat, dropPlayer } from '../net/host';
+import { newJournal, sessionFromJournal, replayJournal, type JournalOp, type SessionDeps, type SessionJournal } from '../net/journal';
 import { JoinScreen, NetPanel, HostCodeBanner, OnlineLobby } from './NetPanel';
 import GameMenu from './GameMenu';
 import GalaxyBackgroundPicker from './GalaxyBackgroundPicker';
@@ -78,6 +80,8 @@ export default function App() {
   const [execSession, setExecSession] = useState<ExecutionSession | null>(null);
   const execSessionRef = useRef<ExecutionSession | null>(null);
   const answerRef = useRef<(answer: unknown) => void>(() => {});
+  // The live session's replay journal (host migration — see net/journal.ts).
+  const journalRef = useRef<SessionJournal | null>(null);
 
   // Per-section open/closed override for the top HUD + side rail (Collapsible):
   // undefined falls back to `true` (expanded by default) so first-time players
@@ -120,7 +124,11 @@ export default function App() {
     return a;
   };
   // Client: the game it joined, to reconnect automatically after a drop or a reload.
-  const rejoinRef = useRef<{ code: string; name: string } | null>(readRejoin());
+  const rejoinRef = useRef<Rejoin | null>(readRejoin());
+  // Client: the last state the host sent (host migration rebuilds the game from it), and a guard
+  // so join and takeover attempts never overlap.
+  const lastNetStateRef = useRef<NetState | null>(null);
+  const netBusyRef = useRef(false);
   const [reconnecting, setReconnecting] = useState(false);
   // Client leaving on purpose: host messages still in flight must not re-open the game.
   const leavingRef = useRef(false);
@@ -148,7 +156,7 @@ export default function App() {
     const wire = currentWire();
     if (wire) { net.broadcastState({ ...wire, netSeq }); return; }
     const g = gameRef.current; const sess = execSessionRef.current;
-    if (sess && !sess.done) net.broadcastState({ ...sess.working, netPending: sess.pendingChoice, netSeq } as NetGameState);
+    if (sess && !sess.done) net.broadcastState({ ...sess.working, netPending: sess.pendingChoice, netJournal: journalRef.current ?? undefined, netSeq } as NetGameState);
     else if (g) net.broadcastState({ ...g, netSeq });
   }
   // Host: a remote decision was refused — bump the version and resend the current state so the
@@ -157,6 +165,7 @@ export default function App() {
   const net = useGameSession({
     onState: (s) => {
       if (leavingRef.current) return;
+      lastNetStateRef.current = s;
       seenSeqRef.current = s.netSeq ?? 0; setSeenSeq(s.netSeq ?? 0);
       if ('netLobby' in s) { setLobby(s.netLobby); setGalaxy(null); setGame(null); }
       else if ('netGalaxy' in s) { setGalaxy(s.netGalaxy); setLobby(null); setGame(null); }
@@ -197,7 +206,7 @@ export default function App() {
         const g = gameRef.current; const r = rosterRef.current;
         if (g && r && !execSessionRef.current && seatsOf(r, playerId).includes(action.seat) && nextPlanningSeat(g) === action.seat) {
           netSeqRef.current++;
-          const sess = beginPlaceOrder(g, action.seat, action.action, undefined, [action.seat]);
+          const sess = openSession({ kind: 'placeOrder', seat: action.seat, action: action.action }, g);
           if (sess.done) setGame(sess.state!); else setExecSession(sess);
         } else resync();
         return;
@@ -341,7 +350,7 @@ export default function App() {
       : undefined, { deferSetupPlacement: true });
     // Starting transports / Overmind & Warp Gate tokens / Storage Facilities tokens: every human
     // seat (local, or remote — answered over the network) decides; AI seats take their default.
-    const setupSession = beginLeadershipSetup(s, undefined, (seat) => isHumanSeatNowRef.current(seat));
+    const setupSession = openSession({ kind: 'setup' }, s);
     if (setupSession.done) setGame(setupSession.state!);
     else { setGame(s); setExecSession(setupSession); }
     setHumanSeat(pendingHuman);
@@ -360,15 +369,18 @@ export default function App() {
     leavingRef.current = false;
     setPendingHost(true);
     setLanding('setup-host');
-    net.createHost().catch(() => {});
+    // A reload of this tab comes back as a client under the host's id, should a player have
+    // taken the game over meanwhile (host migration) — its seat is then handed back.
+    net.createHost().then((code) => { rejoinRef.current = { code, name: 'Host', asId: 'host' }; writeRejoin(rejoinRef.current); }).catch(() => {});
   }, [net]);
 
-  const joinGame = useCallback(async (code: string, name: string) => {
+  const joinGame = useCallback(async (code: string, name: string, asId?: string): Promise<boolean> => {
     try {
       leavingRef.current = false;
-      await net.join(code, name); setLanding('menu');
-      rejoinRef.current = { code, name }; writeRejoin(rejoinRef.current);
-    } catch { /* error surfaced via net.error */ }
+      await net.join(code, name, asId); setLanding('menu');
+      rejoinRef.current = { code, name, ...(asId ? { asId } : {}) }; writeRejoin(rejoinRef.current);
+      return true;
+    } catch { return false; /* error surfaced via net.error */ }
   }, [net]);
 
   // Client: the link to the host dropped (network cut, host unreachable) — retry every few
@@ -376,20 +388,67 @@ export default function App() {
   useEffect(() => {
     if (net.role !== 'client' || net.connected || !rejoinRef.current) { setReconnecting(false); return; }
     setReconnecting(true);
-    let busy = false;
-    const tryJoin = () => {
-      if (busy || !rejoinRef.current) return;
-      busy = true;
-      net.join(rejoinRef.current.code, rejoinRef.current.name).catch(() => {}).finally(() => { busy = false; });
+    const lostAt = Date.now();
+    // Host migration: if the host does not come back, a player takes the game over. Players try in
+    // a fixed order (by player id), a few seconds apart; the broker's game-code id is the lock, so
+    // exactly one wins (an attempt fails while the old host still holds it) and everyone else's
+    // reconnect attempts then simply reach the new host.
+    const r = rosterRef.current;
+    const ids = [...new Set(Object.values(r ?? {}).flatMap((c) => (c && c.kind === 'human' && c.connected !== false ? [c.playerId] : [])))].sort();
+    const rank = ids.indexOf(net.playerId) < 0 ? ids.length : ids.indexOf(net.playerId);
+    let nextTakeover = lostAt + TAKEOVER_AFTER_MS + rank * TAKEOVER_STAGGER_MS;
+    const tick = () => {
+      if (netBusyRef.current || !rejoinRef.current) return;
+      netBusyRef.current = true;
+      const now = Date.now();
+      const attempt = now >= nextTakeover && lastNetStateRef.current
+        ? (nextTakeover = now + TAKEOVER_STAGGER_MS, takeOverRef.current())
+        : net.join(rejoinRef.current.code, rejoinRef.current.name, rejoinRef.current.asId);
+      attempt.catch(() => {}).finally(() => { netBusyRef.current = false; });
     };
-    const id = setInterval(tryJoin, 3000);
+    const id = setInterval(tick, 3000);
     return () => clearInterval(id);
   }, [net.role, net.connected, net.join]);
 
+  // Client → host: take the game over from the last state the host sent. Everyone else is marked
+  // disconnected (the AI covers them) until they reconnect to us; a paused session is rebuilt by
+  // replaying its journal, so it waits on the very same decision.
+  const takeOver = async () => {
+    const code = rejoinRef.current?.code;
+    const st = lastNetStateRef.current;
+    if (!code || !st) throw new Error('nothing to take over');
+    await net.createHost({ code, playerId: net.playerId });
+    let r = rosterRef.current;
+    if (r) for (const c of Object.values(r)) if (c?.kind === 'human' && c.playerId !== net.playerId) r = markDisconnected(r, c.playerId);
+    rosterRef.current = r; setRoster(r);
+    netSeqRef.current = seenSeqRef.current + 1;
+    setSentSeq(null);
+    if ('netLobby' in st) { setLobby(st.netLobby); setGalaxy(null); setGame(null); return; }
+    if ('netGalaxy' in st) { setGalaxy(st.netGalaxy); setLobby(null); setGame(null); return; }
+    const { netPending: _p, netJournal, netSeq: _s, ...g } = st as NetGameState & { netSeq?: number };
+    setLobby(null); setGalaxy(null);
+    if (netJournal) {
+      const sess = replaySession(netJournal);
+      if (sess.done) { setGame(sess.state!); setExecSession(null); } else { setGame(netJournal.start); setExecSession(sess); }
+    } else { journalRef.current = null; setGame(g as GameState); setExecSession(null); }
+  };
+  const takeOverRef = useRef(takeOver);
+  takeOverRef.current = takeOver;
+
   // Client: a reload (or a tab restored) rejoins the game it was in, as the same player.
+  // Retried for a while: after a host's own reload the game is back only once a player took it over.
   useEffect(() => {
-    const r = rejoinRef.current;
-    if (r && net.role === 'off') joinGame(r.code, r.name);
+    if (!rejoinRef.current || net.role !== 'off') return;
+    let stop = false;
+    const t0 = Date.now();
+    (async () => {
+      while (!stop && rejoinRef.current && Date.now() - t0 < REJOIN_WINDOW_MS) {
+        const r = rejoinRef.current;
+        if (await joinGame(r.code, r.name, r.asId)) return;
+        await new Promise((res) => setTimeout(res, 3000));
+      }
+    })();
+    return () => { stop = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -485,7 +544,23 @@ export default function App() {
   // Live predicates for interactive sessions: consulted at every decision, so a seat whose player
   // drops out is played by the AI from then on and becomes interactive again when they return.
   const humanLive = useCallback((seat: FactionId) => !isAiSeatRef.current(seat), []);
-  const aiDecisions = (s: GameState) => agentDecisions(agentFor, s.turnOrder, s, (seat) => isAiSeatRef.current(seat));
+  // Every interactive session starts here, journaled so a client can take over as host mid-session
+  // (net/journal.ts). Setup placements ask whoever holds the seat now (incl. solo before humanSeat).
+  const sessionDeps = (op: JournalOp): SessionDeps => ({
+    agentFor,
+    isAi: (seat) => isAiSeatRef.current(seat),
+    isHuman: op.kind === 'setup' ? (seat) => isHumanSeatNowRef.current(seat) : humanLive,
+  });
+  function openSession(op: JournalOp, start: GameState): ExecutionSession {
+    const j = newJournal(op, start);
+    journalRef.current = j;
+    return sessionFromJournal(j, sessionDeps(op));
+  }
+  function replaySession(j: SessionJournal): ExecutionSession {
+    const r = replayJournal(j, sessionDeps(j.op));
+    journalRef.current = r.journal;
+    return r.session;
+  }
 
   // Drive the planning phase: AI-controlled seats auto-resolve one order at a
   // time (in strict turn order via nextPlanningSeat — no separate queue
@@ -537,7 +612,7 @@ export default function App() {
     if (net.role === 'client') { sendDecision({ t: 'placeOrder', seat, action }); return; }
     // BW Defend order: its area and optional pre-moves are the player's choices (ExecutionDecisionPanel).
     if (action.kind === 'defend') {
-      const sess = beginPlaceOrder(game, seat, action, undefined, [seat]);
+      const sess = openSession({ kind: 'placeOrder', seat, action }, game);
       if (sess.done) setGame(sess.state!); else setExecSession(sess);
       return;
     }
@@ -560,7 +635,7 @@ export default function App() {
     if (net.role === 'client') { net.sendAction({ t: 'runExecution' }); return; }
     // Seats a connected human drives pause the session for their decisions; AI seats decide with
     // their leader agent.
-    const session = beginExecution(game, aiDecisions(game), humanLive);
+    const session = openSession({ kind: 'execution' }, game);
     if (battleEndedForMe(game.lastBattle?.id, session)) setReviewBattle(true);
     if (session.done) { setGame(session.state!); return; }
     setExecSession(session);
@@ -583,6 +658,7 @@ export default function App() {
     const session = execSession;
     if (!session || session.done) return;
     const prevBattleId = session.working.lastBattle?.id;
+    journalRef.current?.answers.push({ a: answer });
     const next = resumeExecution(session, answer);
     if (battleEndedForMe(prevBattleId, next)) setReviewBattle(true);
     if (next.done) { setGame(next.state!); setExecSession(null); return; }
@@ -604,7 +680,7 @@ export default function App() {
   // pausable session through the same ExecutionDecisionPanel / answerExecution path.
   const startRegroup = useCallback((decisions: Parameters<typeof beginRegroup>[1]) => {
     if (!game) return;
-    const session = beginRegroup(game, decisions, humanLive);
+    const session = decisions ? beginRegroup(game, decisions, humanLive) : openSession({ kind: 'regroup' }, game);
     if (session.done) { setGame(session.state!); return; }
     setExecSession(session);
   }, [game, humanLive]);
@@ -724,6 +800,7 @@ export default function App() {
           {live.mode === 'base' ? 'Base game' : 'Base + Brood War'} · round {live.round} · phase {live.phase}
         </span>
         <ColorBlindToggle enabled={colorblindMode} onToggle={setColorblindMode} />
+        <BugReportButton game={live} role={net.role} />
         <GameMenu onBackToMenu={backToMenu} onDeleteGame={deleteGame} isOnline={net.role !== 'off'} />
       </header>
 
@@ -788,7 +865,9 @@ export default function App() {
                   <span key={fid} className={`turn-chip ${isUp ? 'turn-chip--active' : ''}`} style={{ borderColor: FACTION_COLOR[fid] ?? '#888' }}>
                     {isUp ? '▶ ' : ''}{fid}{' '}
                     {placed.length > 0
-                      ? placed.map((o, i) => <span key={i}>{o.special ? '★' : ''}{ORDER_ICON[o.kind]}</span>)
+                      ? placed.map((o, i) => mySeats.includes(fid)
+                        ? <span key={i}>{o.star ? '✪' : `${o.special ? '★' : ''}${ORDER_ICON[o.kind]}`}</span>
+                        : <span key={i} className="turn-chip__facedown" title="face-down order">▮</span>)
                       : <span className="turn-chip__none">—</span>}
                   </span>
                 );
@@ -887,6 +966,7 @@ export default function App() {
             pendingActionKind={pendingActionKind}
             onPendingActionConsumed={() => setPendingActionKind(null)}
             focusPlanet={pendPlanet}
+            viewers={mySeats}
           />
         </section>
 
@@ -895,7 +975,7 @@ export default function App() {
             id="log" icon="📜" label="Log" summary={live.log.at(-1)?.msg ?? 'no events yet'}
             open={isPanelOpen('log')} onToggle={togglePanel} dir="col"
           >
-            <LogPanel game={live} />
+            <LogPanel game={live} viewers={mySeats} />
           </Collapsible>
           <Collapsible
             id="background" icon="🌌" label="Background" summary="galaxy map image"
@@ -911,9 +991,16 @@ export default function App() {
 
 // Client rejoin info (game code + name) for this tab: survives a reload, not a new tab.
 const REJOIN_KEY = 'sctbg-rejoin';
-function readRejoin(): { code: string; name: string } | null {
+/** Host migration timing: first takeover attempt after the host has been silent this long
+ *  (on top of the heartbeat timeout), next candidate this much later. */
+const TAKEOVER_AFTER_MS = 6000;
+const TAKEOVER_STAGGER_MS = 6000;
+const REJOIN_WINDOW_MS = 90_000;
+/** Game this tab was in, for automatic rejoin; `asId` = the player id its seats are under. */
+type Rejoin = { code: string; name: string; asId?: string };
+function readRejoin(): Rejoin | null {
   try { const v = sessionStorage.getItem(REJOIN_KEY); return v ? JSON.parse(v) : null; } catch { return null; }
 }
-function writeRejoin(v: { code: string; name: string } | null) {
+function writeRejoin(v: Rejoin | null) {
   try { if (v) sessionStorage.setItem(REJOIN_KEY, JSON.stringify(v)); else sessionStorage.removeItem(REJOIN_KEY); } catch { /* storage unavailable */ }
 }
