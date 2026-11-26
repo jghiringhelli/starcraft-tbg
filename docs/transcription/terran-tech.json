@@ -1,0 +1,712 @@
+{
+  "race": "terran",
+  "cards": [
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card bunker.png",
+        "arcturus": "Arcturus Research Card bunker.png"
+      },
+      "title": "Bunker",
+      "copies": 2,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "firebat",
+        "marine",
+        "ghost"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Gain +3 health if you have a base in the battle's area.",
+      "abilityGate": "own base in battle area; front-line unit Firebat/Marine/Ghost",
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Single card listing 3 unit icons (Firebat, Marine, Ghost), no specialty-support badges."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card charon boosters.png",
+        "arcturus": "Arcturus Research Card charon boosters.png"
+      },
+      "title": "Charon Boosters",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "At start of a battle: if you are the defender and have a Goliath in the battle, opponent must destroy 1 of his participating flying units.",
+      "abilityGate": "start of battle; you are defender; Goliath in battle",
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Icon label 'Any'. BW corner mark present."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card cloaking fields .png",
+        "arcturus": "Arcturus Research Card cloaking field.png"
+      },
+      "title": "Cloaking Field",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "wraith",
+        "ghost"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "wraith",
+        "ghost"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Your Wraith and Ghost units in this skirmish gain Cloaking.",
+      "abilityGate": null,
+      "keywords": [
+        "cloaking"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "No attack/health bonus printed."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card defense matrix .png",
+        "arcturus": "Arcturus Research Card defense matrix.png"
+      },
+      "title": "Defense Matrix",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Gain +1 health in each skirmish where you have a Science Vessel supporting.",
+      "abilityGate": "Science Vessel supporting in the skirmish",
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card emp shockwave.png",
+        "arcturus": "Arcturus Research Card emp shockwave copy.png"
+      },
+      "title": "EMP Shockwave",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "science-vessel"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "science-vessel"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Cancel opponent's Reinforcement card; also +3 attack vs an Archon or +1 attack vs any other Protoss unit.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card heal.png",
+        "arcturus": "Arcturus Research Card heal.png"
+      },
+      "title": "Heal",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "medic"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "medic"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "If your Medic supports a front-line Marine, Firebat or Ghost, gain +2 health.",
+      "abilityGate": "Medic supporting a front-line Marine/Firebat/Ghost",
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card improved reactors.png",
+        "arcturus": "Arcturus Research Card improved reactors.png"
+      },
+      "title": "Improved Reactors",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Hand limit +1. Once per Action Phase you may Recharge a Reinforcement Technology card.",
+      "abilityGate": null,
+      "keywords": [
+        "recharge"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card irradiate.png",
+        "arcturus": "Arcturus Research Card irradiate.png"
+      },
+      "title": "Irradiate",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "science-vessel"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "science-vessel"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Gain +1 attack and Ground/Flying Splash Damage; this splash can only destroy Marine, Firebat, Ghost, Zealot, High Templar or any Zerg unit.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash",
+        "flying-splash"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card lockdown.png",
+        "arcturus": "Arcturus Research Card lockdown .png"
+      },
+      "title": "Lockdown",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "ghost"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "ghost"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Opposing Vultures, Goliaths, Siege Tanks, Battlecruisers, Wraiths, Science Vessels, Valkyries, Dragoons, Corsairs, Scouts, Carriers and Reavers in this skirmish lose ground and air attack capabilities.",
+      "abilityGate": null,
+      "keywords": [
+        "lockdown"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "BW version (BW mark; lists BW units Valkyrie/Corsair). Mineral glyph rendered as a '0' with a dash inside (same font quirk) - read as 0."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card nuke.png",
+        "arcturus": "Arcturus Research Card nuke.png"
+      },
+      "title": "Nuke",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 2
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 0,
+        "health": 6
+      },
+      "minor": {
+        "attack": 7,
+        "health": 4
+      },
+      "icons": [
+        "ghost"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "return-to-tech-deck",
+      "ability": "End of Destroy Units step: if your front-line unit survived, opponent must destroy two additional units at the end of the Splash Damage step. Return to Technology deck after use.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card optic flare.png",
+        "arcturus": "Arcturus Research Card optic flare.png"
+      },
+      "title": "Optic Flare",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "medic"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "medic"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "If your opponent has no supporting unit in this skirmish, reduce his final attack value to 0.",
+      "abilityGate": "opponent has no supporting unit in skirmish",
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card restoration copy.png",
+        "arcturus": "Arcturus Research Card restoration.png"
+      },
+      "title": "Restoration",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "At start of a battle: if you have a Medic in the battle, you may draw 1 additional Combat card.",
+      "abilityGate": "start of battle; Medic in battle",
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card scanner sweep.png",
+        "arcturus": "Arcturus Research Card scanner sweep.png"
+      },
+      "title": "Scanner Sweep",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "At start of a battle you may return this card to your Technology deck to give all your units in the battle Detector.",
+      "abilityGate": null,
+      "keywords": [
+        "detector"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Placed in play area; returned to Tech deck when used (re-purchasable)."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card seige tank.png",
+        "arcturus": "Arcturus Research Card siege mode 2.png"
+      },
+      "title": "Siege Mode",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 9,
+        "health": 8
+      },
+      "minor": {
+        "attack": 6,
+        "health": 5
+      },
+      "icons": [
+        "siege-tank"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Ground Splash Damage, Collateral Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash",
+        "collateral-damage"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Variant A of 2 (card shows 2 dots = 2 copies total across both printings). BW revision (BW mark + Collateral Damage)."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card seige tank 2.png",
+        "arcturus": "Arcturus Research Card siege mode.png"
+      },
+      "title": "Siege Mode",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 8,
+        "health": 9
+      },
+      "minor": {
+        "attack": 6,
+        "health": 5
+      },
+      "icons": [
+        "siege-tank"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Ground Splash Damage, Collateral Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash",
+        "collateral-damage"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Variant B of 2."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card spider mines.png",
+        "arcturus": "Arcturus Research Card spider mines2.png"
+      },
+      "title": "Spider Mines",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 7,
+        "health": 7
+      },
+      "minor": {
+        "attack": 5,
+        "health": 6
+      },
+      "icons": [
+        "vulture"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "If none of the opponent's units in this skirmish have Detector, gain Ground Splash Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Variant A of 2 (2 dots total)."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card spider mines 2.png",
+        "arcturus": "Arcturus Research Card spider mines.png"
+      },
+      "title": "Spider Mines",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 8,
+        "health": 7
+      },
+      "minor": {
+        "attack": 5,
+        "health": 6
+      },
+      "icons": [
+        "vulture"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "If none of the opponent's units in this skirmish have Detector, gain Ground Splash Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Variant B of 2. Raynor image is slightly offset/cropped but legible."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card stim packs.png",
+        "arcturus": "Arcturus Research Card stim packs.png"
+      },
+      "title": "Stim Packs",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 7,
+        "health": 4
+      },
+      "minor": {
+        "attack": 6,
+        "health": 5
+      },
+      "icons": [
+        "marine",
+        "firebat"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "No rules text (stat card only).",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Variant A of 2 (2 dots total); flavor only."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card stim packs 2.png",
+        "arcturus": "Arcturus Research Card stim packs 2.png"
+      },
+      "title": "Stim Packs",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 7,
+        "health": 3
+      },
+      "minor": {
+        "attack": 6,
+        "health": 5
+      },
+      "icons": [
+        "marine",
+        "firebat"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "No rules text (stat card only).",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Variant B of 2."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card yamato cannon.png",
+        "arcturus": "Arcturus Research Card yamato gun 2.png"
+      },
+      "title": "Yamato Gun",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 10,
+        "health": 9
+      },
+      "minor": {
+        "attack": 4,
+        "health": 7
+      },
+      "icons": [
+        "battlecruiser"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "No rules text (stat card only).",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Variant A of 2 (2 dots total). Printed title 'Yamato Gun'."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Technology Card yamato cannon 2.png",
+        "arcturus": "Arcturus Research Card yamato.png"
+      },
+      "title": "Yamato Gun",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 1
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 9,
+        "health": 9
+      },
+      "minor": {
+        "attack": 4,
+        "health": 7
+      },
+      "icons": [
+        "battlecruiser"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "No rules text (stat card only).",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Variant B of 2."
+    }
+  ],
+  "discrepanciesVsCurrentData": [
+    "Bunker: data has 3 separate entries (marine/firebat/ghost) x2 copies = 6 cards; real = ONE card (icons Firebat, Marine, Ghost) x2 copies.",
+    "Stim Packs: data has 2 entries (marine, firebat) x2 = 4 cards with single stat lines 7/3 and 7/4; real = one title, 2 copies total, both icons, variants major 7/4 minor 6/5 and major 7/3 minor 6/5 (no 'w/ Firebat'/'w/ Marine' conditions).",
+    "Cloaking Field: data has 2 entries (wraith, ghost) x2 = 4 cards and grants +2 Att; real = one card x2 (icons Wraith+Ghost, both specialty-support), NO attack bonus - only 'your Wraith and Ghost units in this skirmish gain Cloaking'.",
+    "Siege Mode: data stat lines 8/8 and 9/8; real major 9/8 minor 6/5 and major 8/9 minor 6/5. Data expansion 'base'; images are the BW revision.",
+    "Spider Mines: majors 7/7 and 8/7 match; minor stats (5 attack / 6 health) missing from data.",
+    "Yamato Gun: majors 10/9 and 9/9 match; minor stats (4 attack / 7 health) missing.",
+    "Nuke: data copies 2 -> real 1; data placement combat-deck -> real return-to-tech-deck; data stat 0/6 'vs Fly' -> real major 0/6 minor 7/4 with effect 'if your front-line unit survives, opponent destroys 2 additional units at end of Splash Damage step' (no 'vs Fly').",
+    "Restoration: data = medic reinforcement, combat-deck, 2 copies, per-play draw; real = 'Any' icon, play-area, 1 copy, at start of battle draw 1 extra Combat card if you have a Medic in the battle; not a reinforcement; BW.",
+    "Optic Flare: data cost 0/1, 2 copies, unconditional; real cost 1/1, 1 copy, only if opponent has NO supporting unit in the skirmish; BW.",
+    "Heal: cost/copies match; gate differs - real: Medic supporting a front-line Marine, Firebat or Ghost (data uses 'non-vehicle', which would also allow Medic/Science Vessel/etc.); BW.",
+    "Defense Matrix: data = science-vessel reinforcement, combat-deck, 2 copies; real = 'Any' icon, play-area, 1 copy, permanent +1 health in each skirmish with a supporting Science Vessel; no Reinforcement symbol.",
+    "Scanner Sweep: data = reinforcement, combat-deck, 2 copies; real = play-area, 1 copy, at start of battle may return to Tech deck to give all your units in battle Detector; no Reinforcement symbol.",
+    "Irradiate: cost/copies match; data lacks restriction that splash can only destroy Marine/Firebat/Ghost/Zealot/High Templar/Zerg units; keyword should be Ground/Flying splash.",
+    "Lockdown: cost 0/1 and 2 copies match; data has no structured effect - real: opposing listed mechanical units (Vulture, Goliath, Siege Tank, Battlecruiser, Wraith, Science Vessel, Valkyrie, Dragoon, Corsair, Scout, Carrier, Reaver) lose ground and air attack in this skirmish; BW version.",
+    "Charon Boosters: cost 1/2, 1 copy, play-area match; real icon is 'Any' (data unitType goliath) and gate is 'at start of battle, you are defender and have a Goliath in battle'; BW.",
+    "Improved Reactors: matches (0/2, 1 copy, play-area); expansion should be BW.",
+    "EMP Shockwave: matches (0/2, 2 copies, reinforcement, specialty support, cancel + conditional attack).",
+    "Extra card in data not in images: 'Reinforcement (+1 Health, move 1 worker for vehicles)' (2 copies) - no such Terran Technology card exists in the VASSAL images.",
+    "Expansion flag: data marks all Terran techs 'base'; Charon Boosters, Heal, Improved Reactors, Lockdown, Optic Flare, Restoration, Siege Mode carry the BW mark.",
+    "Total copies: data sums to 41 Terran tech cards; images = 27 (17 titles)."
+  ],
+  "arcturusDifferences": [
+    "None in rules/stats/cost/copies. Only frame colour (red vs blue) and file names differ; Arcturus variant file names are swapped vs Raynor for Siege Mode (siege mode 2 = 9/6|5/8), Spider Mines (spider mines = 8/5|6/7) and Yamato (yamato gun 2 = 10/4|7/9)."
+  ],
+  "summary": "17 distinct Terran Technology titles, 27 physical cards (variant stat printings listed as separate entries with copies 1). Reinforcement '+' symbol on Bunker, Cloaking Field, EMP Shockwave, Heal, Irradiate, Lockdown, Optic Flare. Play-area cards: Charon Boosters, Defense Matrix, Improved Reactors, Restoration, Scanner Sweep. Nuke returns to Tech deck. BW mark (small glyph bottom-right) on Charon Boosters, Heal, Improved Reactors, Lockdown, Optic Flare, Restoration, Siege Mode x2. Core-game Siege Mode and Lockdown are NOT in the images - only the BW replacements (Siege Mode with Collateral Damage; Lockdown listing Valkyries/Corsairs)."
+}

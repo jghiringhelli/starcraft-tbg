@@ -1,0 +1,587 @@
+{
+  "_meta": {
+    "generatedBy": "scripts/generate-art-manifest.mjs",
+    "note": "Filenames only — no image bytes committed. Players supply their own VASSAL module at runtime (src/ui/ArtLoader.tsx). Credit: community module by Zackreaver/Caesar, licensed FFG/Blizzard."
+  },
+  "factions": {
+    "raynor": {
+      "portrait": "Jim Raynor.png",
+      "combatCardBack": "Jim Raynor Combat Card back side.png",
+      "combatCards": [
+        "Jim Raynor Combat Card 1.png",
+        "Jim Raynor Combat Card 2.png",
+        "Jim Raynor Combat Card 3.png",
+        "Jim Raynor Combat Card 4.png",
+        "Jim Raynor Combat Card 5.png",
+        "Jim Raynor Combat Card 6.png",
+        "Jim Raynor Combat Card 7.png",
+        "Jim Raynor Combat Card 8.png",
+        "Jim Raynor Combat Card 9.png",
+        "Jim Raynor Combat Card 10.png",
+        "Jim Raynor Combat Card 11.png",
+        "Jim Raynor Combat Card 12.png",
+        "Jim Raynor Combat Card 13.png",
+        "Jim Raynor Combat Card 14.png",
+        "Jim Raynor Combat Card 15.png",
+        "Jim Raynor Combat Card 16.png",
+        "Jim Raynor Combat Card 17.png",
+        "Jim Raynor Combat card 18.png",
+        "Jim Raynor Combat Card 19.png",
+        "Jim Raynor Combat Card 20.png"
+      ],
+      "orders": {
+        "build": {
+          "front": "Jim Raynor Build Order.png",
+          "back": "Jim Raynor Order back.png"
+        },
+        "mobilize": {
+          "front": "Jim Raynor Mobilize Order.png",
+          "back": "Jim Raynor Order back.png"
+        },
+        "research": {
+          "front": "Jim Raynor Research Order.png",
+          "back": "Jim Raynor Order back.png"
+        },
+        "defend": {
+          "back": "Jim Raynor Order back.png"
+        }
+      },
+      "conquestToken": "token-conquest-jimraynor.png",
+      "workerIcon": "icn_worker_jimraynor.png",
+      "factionIcon": "icn_JimRaynor.png"
+    },
+    "mengsk": {
+      "portrait": "Arcturus Mengsk.png",
+      "combatCardBack": "Arcturus Combat Card back.png",
+      "combatCards": [
+        "Arcturus Combat Card 1.png",
+        "Arcturus Combat Card 2.png",
+        "Arcturus Combat Card 3.png",
+        "Arcturus Combat Card 4.png",
+        "Arcturus Combat Card 5.png",
+        "Arcturus Combat Card 6.png",
+        "Arcturus Combat Card 7.png",
+        "Arcturus Combat Card 8.png",
+        "Arcturus Combat Card 9.png",
+        "Arcturus Combat Card 10.png",
+        "Arcturus Combat Card 11.png",
+        "Arcturus Combat Card 12.png",
+        "Arcturus Combat Card 13.png",
+        "Arcturus Combat Card 14.png",
+        "Arcturus Combat Card 15.png",
+        "Arcturus Combat Card 16.png",
+        "Arcturus Combat Card 17.png",
+        "Arcturus Combat Card 18.png",
+        "Arcturus Combat Card 19.png",
+        "Arcturus Combat Card 20.png"
+      ],
+      "orders": {
+        "build": {},
+        "mobilize": {},
+        "research": {},
+        "defend": {}
+      },
+      "conquestToken": "token-conquest-arcturus.png",
+      "workerIcon": "icn_worker_arcturus.png",
+      "factionIcon": "icn_ArcturusMengsk.png"
+    },
+    "tassadar": {
+      "portrait": "Tassadar.png",
+      "combatCardBack": "Tassadar Combat Card Back.png",
+      "combatCards": [
+        "Tassadar Combat Card 1.png",
+        "Tassadar Combat Card 2.png",
+        "Tassadar Combat Card 3.png",
+        "Tassadar Combat Card 4.png",
+        "Tassadar Combat Card 5.png",
+        "Tassadar Combat Card 6.png",
+        "Tassadar Combat Card 7.png",
+        "Tassadar Combat Card 8.png",
+        "Tassadar Combat Card 9.png",
+        "Tassadar Combat Card 10.png",
+        "Tassadar Combat Card 11.png",
+        "Tassadar Combat Card 12.png",
+        "Tassadar Combat Card 13.png",
+        "Tassadar Combat Card 14.png",
+        "Tassadar Combat Card 15.png",
+        "Tassadar Combat Card 16.png",
+        "Tassadar Combat Card 17.png",
+        "Tassadar Combat Card 18.png",
+        "Tassadar Combat Card 19.png",
+        "Tassadar Combat Card 20.png"
+      ],
+      "orders": {
+        "build": {
+          "front": "Tassadar Build Order.png",
+          "back": "Tassadar Order Token Back.png"
+        },
+        "mobilize": {
+          "front": "Tassadar Mobilize Order.png",
+          "back": "Tassadar Order Token Back.png"
+        },
+        "research": {
+          "front": "Tassadar Research Order.png",
+          "back": "Tassadar Order Token Back.png"
+        },
+        "defend": {
+          "front": "Tassadar Defend Order.png",
+          "back": "Tassadar Defend Order Back.png"
+        }
+      },
+      "conquestToken": "token-conquest-tassadar.png",
+      "workerIcon": "icn_worker_tassadar.png",
+      "factionIcon": "icn_Tassadar.png"
+    },
+    "aldaris": {
+      "portrait": "Aldaris.png",
+      "combatCardBack": "Aldaris Combat Card Back.png",
+      "combatCards": [
+        "Aldaris Combat Card 1.png",
+        "Aldaris Combat Card 2.png",
+        "Aldaris Combat Card 3.png",
+        "Aldaris Combat Card 4.png",
+        "Aldaris Combat Card 5.png",
+        "Aldaris Combat Card 6.png",
+        "Aldaris Combat Card 7.png",
+        "Aldaris Combat Card 8.png",
+        "Aldaris Combat Card 9.png",
+        "Aldaris Combat Card 10.png",
+        "Aldaris Combat Card 11.png",
+        "Aldaris Combat Card 12.png",
+        "Aldaris Combat Card 13.png",
+        "Aldaris Combat Card 14.png",
+        "Aldaris Combat Card 15.png",
+        "Aldaris Combat Card 16.png",
+        "Aldaris Combat Card 17.png",
+        "Aldaris Combat Card 18.png",
+        "Aldaris Combat Card 19.png",
+        "Aldaris Combat Card 20.png"
+      ],
+      "orders": {
+        "build": {
+          "back": "Aldaris Tokens Back Build Order.png"
+        },
+        "mobilize": {
+          "back": "Aldaris Tokens Back Mobilize Order.png"
+        },
+        "research": {
+          "back": "Aldaris Tokens Back Research Order.png"
+        },
+        "defend": {
+          "front": "Aldaris Tokens Front Defend Order.png"
+        }
+      },
+      "conquestToken": "token-conquest-aldaris.png",
+      "workerIcon": "icn_worker_aldaris.png",
+      "factionIcon": "icn_Aldaris.png"
+    },
+    "kerrigan": {
+      "portrait": "Queen Of Blades.png",
+      "combatCardBack": "Queen of Blades Combat Card Back.png",
+      "combatCards": [
+        "Queen Of Blades Combat Card 1.png",
+        "Queen of Blades Combat Card 2.png",
+        "Queen of Blades Combat Card 3.png",
+        "Queen of Blades Combat Card 5.png",
+        "Queen of Blades Combat Card 6.png",
+        "Queen of Blades Combat Card 7.png",
+        "Queen of Blades Combat Card 8.png",
+        "Queen of Blades Combat Card 9.png",
+        "Queen of Blades Combat Card 10.png",
+        "Queen of Blades Combat Card 11.png",
+        "Queen of Blades Combat Card 12.png",
+        "Queen of Blades Combat Card 13.png",
+        "Queen of Blades Combat Card 14.png",
+        "Queen of Blades Combat Card 15.png",
+        "Queen of Blades Combat Card 16.png",
+        "Queen of Blades Combat Card 17.png",
+        "Queen of Blades Combat Card 18.png",
+        "Queen of Blades Combat Card 19.png",
+        "Queen of Blades Combat Card 20.png"
+      ],
+      "orders": {
+        "build": {
+          "back": "Queen of Blades Tokens Back Build Order.png"
+        },
+        "mobilize": {
+          "back": "Queen of Blades Tokens Back Mobilize Order.png"
+        },
+        "research": {
+          "back": "Queen of Blades Tokens Back Research Order.png"
+        },
+        "defend": {
+          "front": "Queen of Blades Tokens Front Defend Order.png"
+        }
+      },
+      "conquestToken": "token-conquest-queenofblades.png",
+      "workerIcon": "icn_worker_queenob.png",
+      "factionIcon": "icn_queenblades.png"
+    },
+    "overmind": {
+      "portrait": "Overmind.png",
+      "combatCardBack": "Overmind Combat Card Back.png",
+      "combatCards": [
+        "Overmind Combat Card 1.png",
+        "Overmind Combat Card 2.png",
+        "Overmind Combat Card 3.png",
+        "Overmind Combat Card 4.png",
+        "Overmind Combat Card 5.png",
+        "Overmind Combat Card 6.png",
+        "Overmind Combat Card 7.png",
+        "Overmind Combat Card 8.png",
+        "Overmind Combat Card 9.png",
+        "Overmind Combat Card 10.png",
+        "Overmind Combat Card 11.png",
+        "Overmind Combat Card 12.png",
+        "Overmind Combat Card 13.png",
+        "Overmind Combat Card 14.png",
+        "Overmind Combat Card 15.png",
+        "Overmind Combat Card 16.png",
+        "Overmind Combat Card 17.png",
+        "Overmind Combat Card 18.png",
+        "Overmind Combat Card 19.png",
+        "Overmind Combat Card 20.png"
+      ],
+      "orders": {
+        "build": {
+          "front": "Overmind Build Order.png",
+          "back": "Overmind Order Token Back.png"
+        },
+        "mobilize": {
+          "front": "Overmind Mobilize Order.png",
+          "back": "Overmind Order Token Back.png"
+        },
+        "research": {
+          "front": "Overmind Research Order.png",
+          "back": "Overmind Order Token Back.png"
+        },
+        "defend": {
+          "back": "Overmind Order Token Back.png"
+        }
+      },
+      "conquestToken": "token-conquest-overmind.png",
+      "workerIcon": "icn_worker_overmind.png",
+      "factionIcon": "icn_Overmind.png"
+    }
+  },
+  "units": {
+    "raynor": {
+      "marine": "Jim Raynor Marine.png",
+      "firebat": "Jim Raynor Firebat.png",
+      "ghost": "Jim Raynor Ghost.png",
+      "vulture": "Jim Raynor Vulture.png",
+      "goliath": "Jim Raynor Goliath.png",
+      "siege-tank": "Jim Raynor Siege Tank.png",
+      "wraith": "Jim Raynor Wraith.png",
+      "science-vessel": "Jim Raynor Science Vessel.png",
+      "battlecruiser": "Jim Raynor Battlecruiser.png",
+      "medic": "Jim Raynor Medic.png",
+      "valkyrie": "Jim Raynor Valkyrie.png"
+    },
+    "mengsk": {
+      "marine": "Arcturus Mengsk Marine.png",
+      "firebat": "Arcturus Mengsk Firebat.png",
+      "ghost": "Arcturus Mengsk Ghost.png",
+      "vulture": "Arcturus Mengsk Vulture.png",
+      "goliath": "Arcturus Mengsk Goliath.png",
+      "siege-tank": "Arcturus Mengsk Siege Tank.png",
+      "wraith": "Arcturus Mengsk Wraith.png",
+      "science-vessel": "Arcturus Mengsk Science Vessel.png",
+      "battlecruiser": "Arcturus Mengsk Battlecruiser.png",
+      "medic": "Arcturus Mengsk Medic.png",
+      "valkyrie": "Arcturus Mengsk Valkyrie.png"
+    },
+    "tassadar": {
+      "zealot": "Tassadar Zealot.png",
+      "dragoon": "Tassadar Dragoon.png",
+      "high-templar": "Tassadar High Templar.png",
+      "archon": "Tassadar Archon.png",
+      "reaver": "Tassadar Reaver.png",
+      "scout": "Tassadar Scout.png",
+      "arbiter": "Tassadar Arbiter.png",
+      "carrier": "Tassadar Carrier.png",
+      "dark-templar": "Tassadar Dark Templar.png",
+      "dark-archon": "Tassadar Dark Archon.png",
+      "corsair": "Tassadar Corsair.png"
+    },
+    "aldaris": {
+      "zealot": "Aldaris Zealot.png",
+      "dragoon": "Aldaris Dragoon.png",
+      "high-templar": "Aldaris High Templar.png",
+      "archon": "Aldaris Archon.png",
+      "reaver": "Aldaris Reaver.png",
+      "scout": "Aldaris Scout.png",
+      "arbiter": "Aldaris Arbiter.png",
+      "carrier": "Aldaris Carrier.png",
+      "dark-templar": "Aldaris Dark Templar.png",
+      "dark-archon": "Aldaris Dark Archon.png",
+      "corsair": "Aldaris Corsair.png"
+    },
+    "kerrigan": {
+      "zergling": "Queen of Blades Zergling.png",
+      "hydralisk": "Queen of Blades Hydralisk.png",
+      "ultralisk": "Queen of Blades Ultralisk.png",
+      "queen": "Queen of Blades Queen.png",
+      "defiler": "Queen of Blades Defiler.png",
+      "scourge": "Queen of Blades Scourge.png",
+      "mutalisk": "Queen of Blades Mutalisk.png",
+      "guardian": "Queen of Blades Guardian.png",
+      "lurker": "Queen of Blades Lurker.png",
+      "devourer": "Queen of Blades Devourer.png",
+      "infested-terran": "Queen of Blades Infested Terran.png"
+    },
+    "overmind": {
+      "zergling": "Overmind Zergling.png",
+      "hydralisk": "Overmind Hydralisk.png",
+      "ultralisk": "Overmind Ultralisk.png",
+      "queen": "Overmind Queen.png",
+      "defiler": "Overmind Defiler.png",
+      "scourge": "Overmind Scourge.png",
+      "mutalisk": "Overmind Mutalisk.png",
+      "guardian": "Overmind Guardian.png",
+      "lurker": "Overmind Lurker.png",
+      "devourer": "Overmind Devourer.png",
+      "infested-terran": "Overmind Infested Terran.png"
+    }
+  },
+  "buildings": {
+    "raynor": {
+      "terran-barracks-3": "Jim Raynor Token jim raynor barracks 3.png",
+      "terran-factory-1": "Jim Raynor Token jim raynor factory 1.png",
+      "terran-factory-2": "Jim Raynor Token jim raynor factory 2.png",
+      "terran-factory-3": "Jim Raynor Token jim raynor factory 3.png",
+      "terran-starport-1": "Jim Raynor Token jim raynor starport 1.png",
+      "terran-starport-2": "Jim Raynor Token jim raynor starport 2.png",
+      "terran-starport-3": "Jim Raynor Token jim raynor starport 3.png"
+    },
+    "mengsk": {
+      "terran-barracks-2": "Arcturus Mengsk Tokens Front Side baraks 2.png",
+      "terran-barracks-3": "Arcturus Mengsk Tokens Front Side baraks 3.png",
+      "terran-factory-1": "Arcturus Mengsk Tokens Front Side factory 1.png",
+      "terran-factory-2": "Arcturus Mengsk Tokens Front Side factory 2.png",
+      "terran-factory-3": "Arcturus Mengsk Tokens Front Side factory 3.png",
+      "terran-starport-1": "Arcturus Mengsk Tokens Front Side starport 1.png",
+      "terran-starport-2": "Arcturus Mengsk Tokens Front Side  starport 2.png",
+      "terran-starport-3": "Arcturus Mengsk Tokens Front Side starport3.png"
+    },
+    "tassadar": {
+      "protoss-gateway-2": "Tassadar Gateway 2.png",
+      "protoss-gateway-3": "Tassadar Gateway 3.png",
+      "protoss-robotics-1": "Tassadar Robotics 1.png",
+      "protoss-robotics-2": "Tassadar Robotics 2.png",
+      "protoss-stargate-1": "Tassadar Stargate 1.png",
+      "protoss-stargate-2": "Tassadar Stargate 2.png",
+      "protoss-stargate-3": "Tassadar Stargate 3.png"
+    },
+    "aldaris": {
+      "protoss-gateway-2": "Aldaris Tokens Front Gateway 2.png",
+      "protoss-gateway-3": "Aldaris Tokens Front Gateway 3.png",
+      "protoss-robotics-1": "Aldaris Tokens Front Robotics Bay 1.png",
+      "protoss-robotics-2": "Aldaris Tokens Front Robotics Bay 2.png",
+      "protoss-stargate-1": "Aldaris Tokens Front Stargate 1.png",
+      "protoss-stargate-2": "Aldaris Tokens Front Stargate 2.png",
+      "protoss-stargate-3": "Aldaris Tokens Front Stargate 3.png"
+    },
+    "kerrigan": {
+      "zerg-spawning-pool-2": "Queen of Blades Tokens Front Spawning Pool 2.png",
+      "zerg-spawning-pool-3": "Queen of Blades Tokens Front Spawning Pool 3.png",
+      "zerg-queens-nest-1": "Queen of Blades Tokens Front Queens Nest 1.png",
+      "zerg-queens-nest-2": "Queen of Blades Tokens Front Queens Nest 2.png",
+      "zerg-spire-1": "Queen of Blades Tokens Front Spire 1.png",
+      "zerg-spire-2": "Queen of Blades Tokens Front Spire 2.png"
+    },
+    "overmind": {
+      "zerg-spawning-pool-2": "Overmind Spawning Pool 2.png",
+      "zerg-spawning-pool-3": "Overmind Spawning Pool 3.png",
+      "zerg-queens-nest-1": "Overmind Queens Nest 1.png",
+      "zerg-queens-nest-2": "Overmind Queens Nest 2.png",
+      "zerg-spire-1": "Overmind Spire 1.png",
+      "zerg-spire-2": "Overmind Spire 2.png"
+    }
+  },
+  "modules": {
+    "raynor": {
+      "supply": {
+        "front": "Jim Raynor supply Module.png",
+        "back": "Jim Raynor supply  Module Back.png"
+      },
+      "defensive": {
+        "front": "Jim Raynor Defensive Module.png",
+        "back": "Jim Raynor Defensive Module Back.png"
+      },
+      "assist": {
+        "front": "Jim Raynor Support Module.png",
+        "back": "Jim Raynor Support Module Back.png"
+      }
+    },
+    "mengsk": {},
+    "tassadar": {
+      "supply": {
+        "front": "Tassadar Supply Module.png",
+        "back": "Tassadar Supply Module Cost.png"
+      },
+      "rnd": {
+        "front": "Tassadar Research Module.png",
+        "back": "Tassadar Research Module Cost.png"
+      },
+      "air-support": {
+        "front": "Tassadar Air Support Module.png",
+        "back": "Tassadar Air Support Module Cost.png"
+      },
+      "defensive": {
+        "front": "Tassadar Defensive Module.png",
+        "back": "Tassadar Defensive Module Cost.png"
+      },
+      "assist": {
+        "front": "Tassadar Support Module.png",
+        "back": "Tassadar Support Module Cost.png"
+      },
+      "offensive": {
+        "front": "Tassadar Offensive Module.png",
+        "back": "Tassadar Offensive Module Cost.png"
+      }
+    },
+    "aldaris": {
+      "supply": {
+        "front": "Aldaris Tokens Front Supply Module.png",
+        "back": "Aldaris Tokens Back Supply Module.png"
+      },
+      "rnd": {
+        "front": "Aldaris Tokens Front Research Module.png",
+        "back": "Aldaris Tokens Back Research Module.png"
+      },
+      "air-support": {
+        "front": "Aldaris Tokens Front Air Support Module.png",
+        "back": "Aldaris Tokens Back Air Support Module.png"
+      },
+      "defensive": {
+        "front": "Aldaris Tokens Front Defensive Module.png",
+        "back": "Aldaris Tokens Back Defensive Module.png"
+      },
+      "assist": {
+        "front": "Aldaris Tokens Front Support Module.png",
+        "back": "Aldaris Tokens Back Support Module.png"
+      },
+      "offensive": {
+        "front": "Aldaris Tokens Front Offensive Module.png",
+        "back": "Aldaris Tokens Back Offensive Module.png"
+      }
+    },
+    "kerrigan": {
+      "rnd": {
+        "front": "Queen of Blades Tokens Front Research Module.png",
+        "back": "Queen of Blades Tokens Back Research Module.png"
+      },
+      "air-support": {
+        "front": "Queen of Blades Tokens Front Air Support Module.png",
+        "back": "Queen of Blades Tokens Back Air Support Module.png"
+      },
+      "defensive": {
+        "front": "Queen of Blades Tokens Front Defensive Module.png"
+      },
+      "assist": {
+        "front": "Queen of Blades Tokens Front Support Module.png",
+        "back": "Queen of Blades Tokens Back Support Module.png"
+      },
+      "offensive": {
+        "front": "Queen of Blades Tokens Front Offensive Module.png",
+        "back": "Queen of Blades Tokens Back Offensive Module.png"
+      }
+    },
+    "overmind": {
+      "rnd": {
+        "front": "Overmind Research Module.png",
+        "back": "Overmind Research Module Cost.png"
+      },
+      "air-support": {
+        "front": "Overmind Air Support Module.png",
+        "back": "Overmind Air Support Module Cost.png"
+      },
+      "defensive": {
+        "front": "Overmind Defensive Module.png",
+        "back": "Overmind Defensive Module Cost.png"
+      },
+      "assist": {
+        "front": "Overmind Support Module.png",
+        "back": "Overmind Support Module Cost.png"
+      },
+      "offensive": {
+        "front": "Overmind Offensive Module.png",
+        "back": "Overmind Offensive Module Cost.png"
+      }
+    }
+  },
+  "planets": {
+    "abaddon": {
+      "overview": "ABADDON.png",
+      "token": "token-planet-abaddon.png"
+    },
+    "antiga-prime": {
+      "overview": "ANTIGA PRIME.png",
+      "token": "token-planet-antigaprime.png"
+    },
+    "avernus-station": {
+      "overview": "AVERNUS STATION.png",
+      "token": "token-planet-avernusstation.png"
+    },
+    "bhekar-ro": {
+      "overview": "BHEKAR RO.png",
+      "token": "token-planet-bhekarro.png"
+    },
+    "braken": {
+      "overview": "BRAKEN.png",
+      "token": "token-planet-braken.png"
+    },
+    "chau-sara": {
+      "overview": "CHAU SARA.png",
+      "token": "token-planet-chausara.png"
+    },
+    "dylar-iv": {
+      "overview": "DYLAR IV.png",
+      "token": "token-planet-dylariv.png"
+    },
+    "gehenna-station": {
+      "overview": "GEHENNA STATION.png",
+      "token": "token-planet-gehennastation.png"
+    },
+    "halcyon": {
+      "overview": "HALCYON.png",
+      "token": "token-planet-halcyon.png"
+    },
+    "helios": {
+      "overview": "HELIOS.png"
+    },
+    "hydrax": {
+      "overview": "HYDRAX.png",
+      "token": "token-planet-hydrax.png"
+    },
+    "paladino-belt": {
+      "overview": "PALADINO BELT.png",
+      "token": "token-planet-paladinobelt.png"
+    },
+    "pridewater": {
+      "overview": "PRIDEWATER.png",
+      "token": "token-planet-pridewater.png"
+    },
+    "tarsonis": {
+      "overview": "TARSONIS.png",
+      "token": "token-planet-tarsonis.png"
+    },
+    "vyctor-v": {
+      "overview": "VYCTOR V.png",
+      "token": "token-planet-vyctorv.png"
+    },
+    "moria": {
+      "overview": "MORIA.png",
+      "token": "token-planet-moria.png"
+    },
+    "torus": {
+      "overview": "TORUS.png",
+      "token": "token-planet-torus.png"
+    },
+    "erebus-station": {
+      "overview": "EREBUS STATION.png",
+      "token": "token-planet-erebusstation.png"
+    }
+  }
+}

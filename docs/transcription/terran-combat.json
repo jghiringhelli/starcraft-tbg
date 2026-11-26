@@ -1,0 +1,665 @@
+{
+  "race": "terran",
+  "cards": [
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 1.png",
+        "arcturus": "Arcturus Combat Card 1.png"
+      },
+      "number": 1,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "marine",
+        "ghost",
+        "firebat"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 4
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 2.png",
+        "arcturus": "Arcturus Combat Card 2.png"
+      },
+      "number": 2,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "marine",
+        "ghost"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 4
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack when fighting against a flying unit.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 3.png",
+        "arcturus": "Arcturus Combat Card 3.png"
+      },
+      "number": 3,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "marine",
+        "ghost"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 5
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack when fighting against a flying unit.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 4.png",
+        "arcturus": "Arcturus Combat Card 4.png"
+      },
+      "number": 4,
+      "deckSize": 20,
+      "printedDeckSize": 20,
+      "icons": [
+        "firebat",
+        "marine"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 6
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Firebat gains Ground Splash Damage; this splash can only destroy Marine, Zealot or Zergling units.",
+      "abilityGate": [
+        "firebat"
+      ],
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": [
+        "marine",
+        "zealot",
+        "zergling"
+      ],
+      "confidence": "high",
+      "notes": "Brood War card: prints N/20 and carries the Brood War expansion emblem at bottom-right."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 5.png",
+        "arcturus": "Arcturus Combat Card 5.png"
+      },
+      "number": 5,
+      "deckSize": 20,
+      "printedDeckSize": 20,
+      "icons": [
+        "firebat",
+        "marine"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 5
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Firebat gains +1 attack and Ground Splash Damage; this splash can only destroy Marine, Zealot or Zergling units.",
+      "abilityGate": [
+        "firebat"
+      ],
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": [
+        "marine",
+        "zealot",
+        "zergling"
+      ],
+      "confidence": "high",
+      "notes": "Brood War card: prints N/20 and carries the Brood War expansion emblem at bottom-right."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 6.png",
+        "arcturus": "Arcturus Combat Card 6.png"
+      },
+      "number": 6,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "vulture",
+        "firebat"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 5
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": "Has Ground Splash Damage (unconditional); the splash can only destroy Marine, Zealot or Zergling units.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": [
+        "marine",
+        "zealot",
+        "zergling"
+      ],
+      "confidence": "high",
+      "notes": "Bold keyword printed alone as the ability (no front-line condition)."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 7.png",
+        "arcturus": "Arcturus Combat Card 7.png"
+      },
+      "number": 7,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "vulture",
+        "firebat"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 6
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 8.png",
+        "arcturus": "Arcturus Combat Card 8.png"
+      },
+      "number": 8,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "vulture",
+        "ghost"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 6
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 9.png",
+        "arcturus": "Arcturus Combat Card 9.png"
+      },
+      "number": 9,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "goliath",
+        "wraith"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Goliath gains +2 attack when fighting against a flying unit.",
+      "abilityGate": [
+        "goliath"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 10.png",
+        "arcturus": "Arcturus Combat Card 10.png",
+        "raynorDuplicates": [
+          "Jim Raynor Combat Card 10-2.png"
+        ]
+      },
+      "number": 10,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "goliath",
+        "wraith"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack when fighting against a flying unit.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "'Jim Raynor Combat Card 10-2.png' is a second (larger, differently cropped) scan of card 10/18 with identical content."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 11.png",
+        "arcturus": "Arcturus Combat Card 11.png",
+        "raynorDuplicates": [
+          "Jim Raynor Combat Card 10 - Copy.png"
+        ]
+      },
+      "number": 11,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "battlecruiser",
+        "wraith"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 7
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Battlecruiser gains +1 health.",
+      "abilityGate": [
+        "battlecruiser"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "'Jim Raynor Combat Card 10 - Copy.png' is misnamed: it is actually card 11/18 (identical to 'Jim Raynor Combat Card 11.png')."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 12.png",
+        "arcturus": "Arcturus Combat Card 12.png"
+      },
+      "number": 12,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "battlecruiser",
+        "wraith"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Battlecruiser gains +1 health and +1 attack.",
+      "abilityGate": [
+        "battlecruiser"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 13.png",
+        "arcturus": "Arcturus Combat Card 13.png"
+      },
+      "number": 13,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "battlecruiser",
+        "siege-tank"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Battlecruiser gains +1 attack.",
+      "abilityGate": [
+        "battlecruiser"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 14.png",
+        "arcturus": "Arcturus Combat Card 14.png"
+      },
+      "number": 14,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "battlecruiser",
+        "siege-tank"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 8
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Battlecruiser gains +1 attack.",
+      "abilityGate": [
+        "battlecruiser"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 15.png",
+        "arcturus": "Arcturus Combat Card 15.png"
+      },
+      "number": 15,
+      "deckSize": 20,
+      "printedDeckSize": 20,
+      "icons": [
+        "vulture",
+        "valkyrie",
+        "siege-tank"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 7
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Siege Tank gains +1 health.",
+      "abilityGate": [
+        "siege-tank"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card: prints N/20 and carries the Brood War expansion emblem at bottom-right."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 16.png",
+        "arcturus": "Arcturus Combat Card 16.png"
+      },
+      "number": 16,
+      "deckSize": 18,
+      "printedDeckSize": 18,
+      "icons": [
+        "goliath",
+        "siege-tank"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Siege Tank gains +1 attack.",
+      "abilityGate": [
+        "siege-tank"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 17.png",
+        "arcturus": "Arcturus Combat Card 17.png"
+      },
+      "number": 17,
+      "deckSize": 20,
+      "printedDeckSize": 18,
+      "icons": [
+        "battlecruiser",
+        "wraith",
+        "valkyrie",
+        "vulture",
+        "siege-tank",
+        "goliath"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "major": null,
+      "minor": null,
+      "reinforcementBonus": {
+        "attack": 0,
+        "health": 1
+      },
+      "ability": "Reinforcement: +1 health; additionally, if possible, move one of your workers from the Worker Pool to the Unavailable Pool.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "medium",
+      "notes": "Brood War card: prints N/20 and carries the Brood War expansion emblem at bottom-right. Reinforcement card: no attack/health stat boxes; top strip shows a yellow '+' reinforcement badge. Two rows of unit icons (Battlecruiser/Wraith/Valkyrie, Vulture/Siege Tank/Goliath). No Specialty Support icon visible. Small colored italic reminder line 'workers can repair Terran vehicles' (flavor/reminder, not a rule). Health bonus is part of the rules text, not a printed +N box. Printed number reads '17/18' on both Raynor and Arcturus scans (likely a misprint), but the card shows a Valkyrie (Brood War unit) and the Brood War emblem and is content-identical to 18/20, so it is classified as the Brood War version of card 17 (deckSize 20). The core-game 17/18 is not in the image set."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat card 18.png",
+        "arcturus": "Arcturus Combat Card 18.png"
+      },
+      "number": 18,
+      "deckSize": 20,
+      "printedDeckSize": 20,
+      "icons": [
+        "battlecruiser",
+        "wraith",
+        "valkyrie",
+        "vulture",
+        "siege-tank",
+        "goliath"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "major": null,
+      "minor": null,
+      "reinforcementBonus": {
+        "attack": 0,
+        "health": 1
+      },
+      "ability": "Reinforcement: +1 health; additionally, if possible, move one of your workers from the Worker Pool to the Unavailable Pool.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card: prints N/20 and carries the Brood War expansion emblem at bottom-right. Reinforcement card: no attack/health stat boxes; top strip shows a yellow '+' reinforcement badge. Two rows of unit icons (Battlecruiser/Wraith/Valkyrie, Vulture/Siege Tank/Goliath). No Specialty Support icon visible. Small colored italic reminder line 'workers can repair Terran vehicles' (flavor/reminder, not a rule). Health bonus is part of the rules text, not a printed +N box."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 19.png",
+        "arcturus": "Arcturus Combat Card 19.png"
+      },
+      "number": 19,
+      "deckSize": 20,
+      "printedDeckSize": 20,
+      "icons": [
+        "goliath",
+        "valkyrie"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 7
+      },
+      "minor": {
+        "attack": 1,
+        "health": 6
+      },
+      "reinforcementBonus": null,
+      "ability": "+2 attack when fighting against a flying unit. Front-line Valkyrie gains Flying Splash Damage.",
+      "abilityGate": [
+        "valkyrie"
+      ],
+      "keywords": [
+        "flying-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card: prints N/20 and carries the Brood War expansion emblem at bottom-right. Ability gate applies only to the Flying Splash Damage clause; the +2 attack vs flying is unconditional."
+    },
+    {
+      "files": {
+        "raynor": "Jim Raynor Combat Card 20.png",
+        "arcturus": "Arcturus Combat Card 20.png"
+      },
+      "number": 20,
+      "deckSize": 20,
+      "printedDeckSize": 20,
+      "icons": [
+        "valkyrie"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 9,
+        "health": 6
+      },
+      "minor": {
+        "attack": 6,
+        "health": 1
+      },
+      "reinforcementBonus": null,
+      "ability": "Has Flying Splash Damage (unconditional).",
+      "abilityGate": null,
+      "keywords": [
+        "flying-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card: prints N/20 and carries the Brood War expansion emblem at bottom-right. Bold keyword printed alone as the ability (no front-line condition)."
+    }
+  ],
+  "missingCoreCards": [
+    4,
+    5,
+    15,
+    17,
+    18
+  ],
+  "arcturusDifferences": [],
+  "summary": "20 distinct Terran combat cards transcribed (numbers 1-20). Cards 1-3, 6-14, 16 are core-game cards (/18); cards 4, 5, 15, 17, 18, 19, 20 are Brood War cards (/20, with BW emblem; card 17 is misprinted '17/18' but is clearly the BW version). The image set is therefore exactly the Brood War 20-card Terran deck: the core versions of 4, 5, 15, 17, 18 (the ones BW says to remove) have no image. Arcturus files are content-identical to Jim Raynor files for all 20 numbers (stats, icons, rules text, flavor, numbering); only the frame color differs (red vs blue). Raynor extra files: '10-2' is a duplicate scan of card 10; '10 - Copy' is actually card 11."
+}

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+*.log
+
+# Copyrighted source material and VASSAL/TTS-derived art — never committed.
+docs/manuals/*.pdf
+*.vmod
+vmod_extracted/
+tts_extracted/
+public/dev-assets/
+
+# Rulebook renders/text transcriptions (copyrighted) and local scratch/test output.
+docs/manuals/
+vendor/
+scratch_zt/
+screenshots/
+test-results/
+.playwright-mcp/
+/*.png

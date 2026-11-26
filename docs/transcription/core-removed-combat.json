@@ -1,0 +1,19 @@
+{
+  "source": "Starcraft_Combat_Cards_PL.jpg — BGG file 30104 'Polish Combat Cards for Starcraft' (Ryszard Chojnowski / Rysław, 2008): scans of the real pre-Brood-War core Combat cards (values, icons and card numbers are the printed originals; text is a Polish translation, paraphrased here). Cross-checked: every core card that also exists in the VASSAL module (e.g. Terran 1/18 6 2|5 4, Protoss 3-8/18, Zerg 13/15/16/18) matches exactly.",
+  "note": "These are the core (N/18) cards that Brood War removes (sc_bw_rules.pdf.txt p.4). Used only in 'base' mode. No VASSAL art exists for them (text-face fallback in the UI).",
+  "cards": [
+    { "race": "terran", "number": 4,  "icons": ["firebat", "marine"], "major": { "attack": 6, "health": 6 }, "minor": { "attack": 3, "health": 4 }, "ability": "Ground Splash Damage; the splash may destroy only a Marine, Zealot or Zergling." },
+    { "race": "terran", "number": 5,  "icons": ["firebat", "marine"], "major": { "attack": 5, "health": 5 }, "minor": { "attack": 3, "health": 4 }, "ability": null },
+    { "race": "terran", "number": 15, "icons": ["vulture", "goliath", "siege-tank"], "major": { "attack": 7, "health": 7 }, "minor": { "attack": 2, "health": 5 }, "ability": "If your front-line unit is a Goliath, +1 attack against flying units." },
+    { "race": "terran", "number": 17, "reinforcement": true, "icons": ["battlecruiser", "wraith", "science-vessel", "vulture", "siege-tank", "goliath"], "ability": "+1 health and, if possible, move one of your workers from the Worker Pool to the Unavailable Pool." },
+    { "race": "terran", "number": 18, "reinforcement": true, "icons": ["battlecruiser", "wraith", "science-vessel", "vulture", "siege-tank", "goliath"], "ability": "+1 health and, if possible, move one of your workers from the Worker Pool to the Unavailable Pool." },
+    { "race": "protoss", "number": 1, "icons": ["zealot"], "major": { "attack": 6, "health": 7 }, "minor": { "attack": 2, "health": 5 }, "ability": null },
+    { "race": "protoss", "number": 2, "icons": ["zealot"], "major": { "attack": 7, "health": 5 }, "minor": { "attack": 2, "health": 5 }, "ability": null },
+    { "race": "protoss", "number": 9, "icons": ["scout"], "major": { "attack": 7, "health": 8 }, "minor": { "attack": 4, "health": 3 }, "ability": "+1 attack against flying units." },
+    { "race": "zerg", "number": 6,  "icons": ["hydralisk"], "major": { "attack": 6, "health": 6 }, "minor": { "attack": 2, "health": 5 }, "ability": "+1 attack against flying units." },
+    { "race": "zerg", "number": 10, "icons": ["scourge"], "major": { "attack": 0, "health": 8 }, "minor": { "attack": 5, "health": 2 }, "ability": "End of the Destroy Units step: if your front-line unit was not destroyed, destroy it; if so and the opposing front-line unit is flying, it is destroyed too. Does not trigger Splash Damage (core FAQ v1.1 errata, printed on this card)." },
+    { "race": "zerg", "number": 11, "icons": ["scourge"], "major": { "attack": 0, "health": 8 }, "minor": { "attack": 5, "health": 2 }, "ability": "Same as Zerg 10/18." },
+    { "race": "zerg", "number": 12, "icons": ["scourge"], "major": { "attack": 0, "health": 9 }, "minor": { "attack": 5, "health": 2 }, "ability": "Same as Zerg 10/18." },
+    { "race": "zerg", "number": 14, "icons": ["mutalisk"], "major": { "attack": 7, "health": 8 }, "minor": { "attack": 3, "health": 4 }, "ability": "Ground Splash Damage; the splash may destroy only a Marine, Zealot or Zergling." }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "starcraft-tbg",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Unofficial fan-made digital port of StarCraft: The Board Game (FFG 2007) + Brood War expansion. Base game and base+expansion modes. Non-commercial. Spec-first per Generative Specification.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "sim": "tsx sim/run-sim.ts",
+    "test": "tsx scripts/run-all-tests.ts && tsx scripts/test-techs.ts",
+    "test:usability": "node scripts/test-usability.mjs",
+    "test:usability:headed": "HEADED=1 node scripts/test-usability.mjs",
+    "test:multiplayer": "node scripts/test-multiplayer.mjs",
+    "test:fullgame": "node scripts/test-fullgame.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  },
+  "dependencies": {
+    "boardgame-kit": "file:../boardgame-kit",
+    "jszip": "^3.10.2",
+    "peerjs": "^1.5.5",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  }
+}

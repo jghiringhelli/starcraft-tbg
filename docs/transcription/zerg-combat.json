@@ -1,0 +1,617 @@
+{
+  "race": "zerg",
+  "cards": [
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 1.png",
+        "kerrigan": "Queen Of Blades Combat Card 1.png"
+      },
+      "number": 1,
+      "deckSize": 18,
+      "icons": [
+        "zergling"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 4,
+        "health": 5
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Flavor text only."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 2.png",
+        "kerrigan": "Queen of Blades Combat Card 2.png"
+      },
+      "number": 2,
+      "deckSize": 18,
+      "icons": [
+        "zergling"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 4
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Flavor text only."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 3.png",
+        "kerrigan": "Queen of Blades Combat Card 3.png"
+      },
+      "number": 3,
+      "deckSize": 18,
+      "icons": [
+        "zergling"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 3
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Flavor text only."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 4.png",
+        "kerrigan": null
+      },
+      "number": 4,
+      "deckSize": 18,
+      "icons": [
+        "zergling",
+        "hydralisk"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 5
+      },
+      "minor": {
+        "attack": 1,
+        "health": 6
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Flavor text only. No Queen of Blades file exists for card 4 (verified from Overmind only)."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 5.png",
+        "kerrigan": "Queen of Blades Combat Card 5.png"
+      },
+      "number": 5,
+      "deckSize": 18,
+      "icons": [
+        "zergling",
+        "hydralisk"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 6
+      },
+      "minor": {
+        "attack": 1,
+        "health": 6
+      },
+      "reinforcementBonus": null,
+      "ability": "With a Hydralisk in front, +1 attack against a flying unit.",
+      "abilityGate": [
+        "hydralisk"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 6.png",
+        "kerrigan": "Queen of Blades Combat Card 6.png"
+      },
+      "number": 6,
+      "deckSize": 20,
+      "icons": [
+        "hydralisk",
+        "lurker"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 6
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "Always +1 attack against a flying unit; additionally, with a Lurker in front, gain Ground Splash Damage.",
+      "abilityGate": [
+        "lurker"
+      ],
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (/20); small Brood War expansion glyph printed in bottom-right corner below the number. The +1 vs flying is unconditional; only the splash is gated on Lurker. Replaces core card 6/18."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 7.png",
+        "kerrigan": "Queen of Blades Combat Card 7.png"
+      },
+      "number": 7,
+      "deckSize": 18,
+      "icons": [
+        "ultralisk",
+        "guardian"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "With an Ultralisk in front, +1 health.",
+      "abilityGate": [
+        "ultralisk"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 8.png",
+        "kerrigan": "Queen of Blades Combat Card 8.png"
+      },
+      "number": 8,
+      "deckSize": 18,
+      "icons": [
+        "ultralisk",
+        "guardian"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Flavor text only."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 9.png",
+        "kerrigan": "Queen of Blades Combat Card 9.png"
+      },
+      "number": 9,
+      "deckSize": 18,
+      "icons": [
+        "ultralisk",
+        "guardian"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 8
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": "With an Ultralisk in front, +1 health.",
+      "abilityGate": [
+        "ultralisk"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 10.png",
+        "kerrigan": "Queen of Blades Combat Card 10.png"
+      },
+      "number": 10,
+      "deckSize": 20,
+      "icons": [
+        "scourge",
+        "infested-terran"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 5
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (/20); small Brood War expansion glyph printed in bottom-right corner below the number. Flavor text only. Replaces core card 10/18."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 11.png",
+        "kerrigan": "Queen of Blades Combat Card 11.png"
+      },
+      "number": 11,
+      "deckSize": 20,
+      "icons": [
+        "scourge",
+        "infested-terran"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 6
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (/20); small Brood War expansion glyph printed in bottom-right corner below the number. Flavor text only. Replaces core card 11/18."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 12.png",
+        "kerrigan": "Queen of Blades Combat Card 12.png"
+      },
+      "number": 12,
+      "deckSize": 20,
+      "icons": [
+        "scourge",
+        "infested-terran"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 9,
+        "health": 6
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (/20); small Brood War expansion glyph printed in bottom-right corner below the number. Flavor text only. Replaces core card 12/18."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 13.png",
+        "kerrigan": "Queen of Blades Combat Card 13.png"
+      },
+      "number": 13,
+      "deckSize": 18,
+      "icons": [
+        "mutalisk",
+        "hydralisk"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 6
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Flavor text only."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 14.png",
+        "kerrigan": "Queen of Blades Combat Card 14.png"
+      },
+      "number": 14,
+      "deckSize": 20,
+      "icons": [
+        "mutalisk",
+        "devourer"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "With a Mutalisk in front, gain Ground Splash Damage that can only destroy Marine, Zealot or Zergling units; with a Devourer in front, +1 attack instead.",
+      "abilityGate": [
+        "mutalisk",
+        "devourer"
+      ],
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": [
+        "marine",
+        "zealot",
+        "zergling"
+      ],
+      "confidence": "high",
+      "notes": "Brood War card (/20); small Brood War expansion glyph printed in bottom-right corner below the number. Two separate gated clauses: splash gated on Mutalisk, +1 attack gated on Devourer. Replaces core card 14/18."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 15.png",
+        "kerrigan": "Queen of Blades Combat Card 15.png"
+      },
+      "number": 15,
+      "deckSize": 18,
+      "icons": [
+        "mutalisk"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "Ground Splash Damage, restricted to destroying only Marine, Zealot or Zergling units.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": [
+        "marine",
+        "zealot",
+        "zergling"
+      ],
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 16.png",
+        "kerrigan": "Queen of Blades Combat Card 16.png"
+      },
+      "number": 16,
+      "deckSize": 18,
+      "icons": [
+        "mutalisk"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "Ground Splash Damage, restricted to destroying only Marine, Zealot or Zergling units.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": [
+        "marine",
+        "zealot",
+        "zergling"
+      ],
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 17.png",
+        "kerrigan": "Queen of Blades Combat Card 17.png"
+      },
+      "number": 17,
+      "deckSize": 18,
+      "icons": [],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "major": null,
+      "minor": null,
+      "reinforcementBonus": null,
+      "ability": "Reinforcement card: +1 attack if you have at least one supporting unit in this skirmish.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Reinforcement card: stat strip shows four blank green ovals with a central '+' reinforcement symbol, no printed numbers (stats set to 0 as placeholders). Unit label reads 'Any'; icon is a faction portrait (Overmind on Overmind card, Kerrigan on Queen of Blades card) rather than a unit. No +N bonus printed in the strip; the bonus is in the rules text. No specialty-support icon visible."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 18.png",
+        "kerrigan": "Queen of Blades Combat Card 18.png"
+      },
+      "number": 18,
+      "deckSize": 18,
+      "icons": [],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "major": null,
+      "minor": null,
+      "reinforcementBonus": null,
+      "ability": "Reinforcement card: +1 attack if you have at least one supporting unit in this skirmish.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Identical to card 17 (reinforcement, 'Any' unit, conditional +1 attack). Stats are placeholders (none printed)."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 19.png",
+        "kerrigan": "Queen of Blades Combat Card 19.png"
+      },
+      "number": 19,
+      "deckSize": 20,
+      "icons": [
+        "lurker",
+        "devourer"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "With a Lurker in front, gain Ground Splash Damage; with a Devourer in front, +1 health.",
+      "abilityGate": [
+        "lurker",
+        "devourer"
+      ],
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (/20); small Brood War expansion glyph printed in bottom-right corner below the number. Two separate gated clauses."
+    },
+    {
+      "files": {
+        "overmind": "Overmind Combat Card 20.png",
+        "kerrigan": "Queen of Blades Combat Card 20.png"
+      },
+      "number": 20,
+      "deckSize": 20,
+      "icons": [
+        "lurker",
+        "devourer"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "With a Lurker in front, gain Ground Splash Damage; with a Devourer in front, +2 health.",
+      "abilityGate": [
+        "lurker",
+        "devourer"
+      ],
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (/20); small Brood War expansion glyph printed in bottom-right corner below the number. Two separate gated clauses."
+    }
+  ],
+  "missingCoreCards": [
+    6,
+    10,
+    11,
+    12,
+    14
+  ],
+  "kerriganDifferences": [
+    "Card 4: no Queen of Blades file in the image set (Overmind version only).",
+    "Cards 17 & 18: cosmetic only - the 'Any' reinforcement portrait is the Overmind on Overmind cards and Kerrigan on Queen of Blades cards.",
+    "All cards: purple (Queen of Blades) vs green (Overmind) border art - cosmetic only.",
+    "No stat, icon, number or rules-text differences found on the 19 Queen of Blades files present."
+  ],
+  "summary": "20 Zerg combat card images per faction (Queen of Blades lacks #4). Files 1-5,7-9,13,15-18 are core cards numbered N/18. Files 6,10,11,12,14,19,20 are Brood War cards numbered N/20 - the BW printings of 6,10,11,12,14 replace the core cards the BW rules remove, and 19,20 are new. The original core 6/18,10/18,11/18,12/18,14/18 are not in the image set, so the pure core (non-BW) 18-card deck cannot be fully reconstructed. The BW deck = 13 core cards + 7 BW cards = 20. Cards 17-18 are reinforcement cards ('+' symbol, 'Any' unit, no printed stats). Factions are content-identical."
+}

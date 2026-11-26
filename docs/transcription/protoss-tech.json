@@ -1,0 +1,779 @@
+{
+  "race": "protoss",
+  "cards": [
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Cloaking Field.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Cloaking Field.png"
+        ]
+      },
+      "title": "Cloaking Field",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Permanent. When you have an Arbiter supporting in a battle, all your non-Arbiter units in that same skirmish gain Cloaking.",
+      "abilityGate": "An Arbiter of yours is supporting in the skirmish",
+      "keywords": [
+        "cloaking"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Unit label reads 'Any' (generic Protoss icon), not Arbiter; ability is Arbiter-conditional."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Disruptive Web.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Disruptive Web.png"
+        ]
+      },
+      "title": "Disruptive Web",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "corsair"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "corsair"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Reinforcement: all opposing ground units in this skirmish lose air-attack capability; opponent's Air Support modules also lose their 'Anti-Aircraft Defense' ability this skirmish.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Small Brood War expansion mark printed at the bottom-right corner (both factions). Specialty Support icon beside Corsair."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Feedback.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Feedback.png"
+        ]
+      },
+      "title": "Feedback",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "dark-archon"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "dark-archon"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Reinforcement: your opponent must destroy 1 of his own assist (support) units in the skirmish (opponent chooses). His Reinforcement card is then canceled if he no longer has any matching units.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Small Brood War expansion mark printed at the bottom-right corner (both factions). Specialty Support icon beside Dark Archon."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Hallucination.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Hallucination.png"
+        ]
+      },
+      "title": "Hallucination",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "high-templar"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "high-templar"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Reinforcement: Cancel your opponent's normal Combat card; he must play a new one, from his choice of his hand or the top of his deck.",
+      "abilityGate": null,
+      "keywords": [
+        "cancel"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Specialty Support icon beside High Templar."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Increased Carrier Capacity 1.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Increased Carrier Capacity 1.png"
+        ]
+      },
+      "title": "Increased Carrier Capacity",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 10,
+        "health": 9
+      },
+      "minor": {
+        "attack": 5,
+        "health": 6
+      },
+      "icons": [
+        "carrier"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "return-to-tech-deck",
+      "ability": "Combat card stat line for Carrier; return to your Technology deck after use.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Printing A (10 5 | 6 9). The title has 3 physical copies (3 dots) with three different stat lines; copies field here = 1 per distinct printing."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Increased Carrier Capacity 2.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Increased Carrier Capacity 3.png"
+        ]
+      },
+      "title": "Increased Carrier Capacity",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 9,
+        "health": 9
+      },
+      "minor": {
+        "attack": 5,
+        "health": 6
+      },
+      "icons": [
+        "carrier"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "return-to-tech-deck",
+      "ability": "Combat card stat line for Carrier; return to your Technology deck after use.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Printing B (9 5 | 6 9). Note Aldaris file numbering differs (Aldaris #3 = Tassadar #2)."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Increased Carrier Capacity 3.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Increased Carrier Capacity 2.png"
+        ]
+      },
+      "title": "Increased Carrier Capacity",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 9,
+        "health": 8
+      },
+      "minor": {
+        "attack": 5,
+        "health": 6
+      },
+      "icons": [
+        "carrier"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "return-to-tech-deck",
+      "ability": "Combat card stat line for Carrier; return to your Technology deck after use.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Printing C (9 5 | 6 8). Aldaris #2 = Tassadar #3."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Increased Reaver Capacity 1.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Increased Reaver Capacity 2.png"
+        ]
+      },
+      "title": "Increased Reaver Capacity",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 10,
+        "health": 9
+      },
+      "minor": {
+        "attack": 6,
+        "health": 5
+      },
+      "icons": [
+        "reaver"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "return-to-tech-deck",
+      "ability": "Combat card stat line for Reaver with Collateral Damage and Ground Splash Damage; return to your Technology deck after use.",
+      "abilityGate": null,
+      "keywords": [
+        "collateral-damage",
+        "ground-splash"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Printing A (10 6 | 5 9). Small Brood War expansion mark printed at the bottom-right corner (both factions). BW-revised version (Collateral Damage keyword); core-game version NOT present. 3 physical copies total (3 dots)."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Increased Reaver Capacity 2.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Increased Reaver Capacity 3.png"
+        ]
+      },
+      "title": "Increased Reaver Capacity",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 9,
+        "health": 7
+      },
+      "minor": {
+        "attack": 6,
+        "health": 5
+      },
+      "icons": [
+        "reaver"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "return-to-tech-deck",
+      "ability": "Combat card stat line for Reaver with Collateral Damage and Ground Splash Damage; return to your Technology deck after use.",
+      "abilityGate": null,
+      "keywords": [
+        "collateral-damage",
+        "ground-splash"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Printing B (9 6 | 5 7). Small Brood War expansion mark printed at the bottom-right corner (both factions). Aldaris #3 = Tassadar #2."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Increased Reaver Capacity 3.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Increased Reaver Capacity 1.png"
+        ]
+      },
+      "title": "Increased Reaver Capacity",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": true,
+      "major": {
+        "attack": 9,
+        "health": 8
+      },
+      "minor": {
+        "attack": 6,
+        "health": 5
+      },
+      "icons": [
+        "reaver"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "return-to-tech-deck",
+      "ability": "Combat card stat line for Reaver with Collateral Damage and Ground Splash Damage; return to your Technology deck after use.",
+      "abilityGate": null,
+      "keywords": [
+        "collateral-damage",
+        "ground-splash"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Printing C (9 6 | 5 8). Small Brood War expansion mark printed at the bottom-right corner (both factions). Aldaris #1 = Tassadar #3."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Khaydarin Core.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Khaydarin Core.png"
+        ]
+      },
+      "title": "Khaydarin Core",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Permanent. Your hand limit +1. Once per Action Phase you may Recharge a Reinforcement Technology card.",
+      "abilityGate": null,
+      "keywords": [
+        "recharge"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Small Brood War expansion mark printed at the bottom-right corner (both factions)."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Leg Enhancements.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Leg Enhancements.png"
+        ]
+      },
+      "title": "Leg Enhancements",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Permanent. At the start of a battle, if you are the attacker, your opponent must destroy 1 of his participating ground units whose cost (gas + minerals) is less than the number of your Zealots in the battle.",
+      "abilityGate": "You are the attacker; at start of battle",
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Small Brood War expansion mark printed at the bottom-right corner (both factions). Unit label 'Any' although ability counts Zealots."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Maelstrom.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Maelstrom.png"
+        ]
+      },
+      "title": "Maelstrom",
+      "copies": 1,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Permanent until used: when an opponent reveals a Mobilize order, you may return this card to your Technology deck to prevent him from moving units into area(s) containing your Dark Archon unit(s).",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Small Brood War expansion mark printed at the bottom-right corner (both factions). Unit label 'Any'. After use it returns to the Technology deck (re-purchasable)."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Mind Control.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Mind Control.png"
+        ]
+      },
+      "title": "Mind Control",
+      "copies": 1,
+      "cost": {
+        "minerals": 2,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "dark-archon"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "dark-archon"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Reinforcement: Mind Control your opponent's front-line unit.",
+      "abilityGate": null,
+      "keywords": [
+        "mind-control"
+      ],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Small Brood War expansion mark printed at the bottom-right corner (both factions). Specialty Support icon beside Dark Archon."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Observers.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Observers.png"
+        ]
+      },
+      "title": "Observers",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Permanent. At the start of a battle you may pay 1 gas to have all your units in the battle gain Detector.",
+      "abilityGate": "At start of battle; pay 1 gas",
+      "keywords": [
+        "detector"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Psionic Storm.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Psionic Storm.png"
+        ]
+      },
+      "title": "Psionic Storm",
+      "copies": 2,
+      "cost": {
+        "minerals": 1,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "high-templar"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "high-templar"
+      ],
+      "reinforcementBonus": {
+        "attack": 2
+      },
+      "placement": "combat-deck",
+      "ability": "Reinforcement: gain +2 attack, Detector, and Ground/Flying Splash Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "detector",
+        "ground-splash",
+        "flying-splash"
+      ],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Specialty Support icon beside High Templar. Mineral cost clearly '1' on both faction images."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Recall.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Recall.png"
+        ]
+      },
+      "title": "Recall",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Permanent. After moving units during a Mobilize order, you may move one of your units from any planet to any area on the active planet that contains one of your Arbiters.",
+      "abilityGate": "After moving units in a Mobilize order",
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Unit label 'Any'."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Shield Battery.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Shield Battery.png"
+        ]
+      },
+      "title": "Shield Battery",
+      "copies": 2,
+      "cost": {
+        "minerals": 1,
+        "gas": 0
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": {
+        "health": 2
+      },
+      "placement": "combat-deck",
+      "ability": "Reinforcement: if you have a base in the area of the battle, gain +2 health.",
+      "abilityGate": "You have a base in the battle area",
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Singularity Charge.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Singularity Charge.png"
+        ]
+      },
+      "title": "Singularity Charge",
+      "copies": 2,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "dragoon"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "dragoon"
+      ],
+      "reinforcementBonus": {
+        "attack": 1
+      },
+      "placement": "combat-deck",
+      "ability": "Reinforcement: gain +1 attack.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Specialty Support icon beside Dragoon."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Stasis Field.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Stasis Field.png"
+        ]
+      },
+      "title": "Stasis Field",
+      "copies": 2,
+      "cost": {
+        "minerals": 1,
+        "gas": 2
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "arbiter"
+      ],
+      "reinforcement": true,
+      "specialtySupportIcons": [
+        "arbiter"
+      ],
+      "reinforcementBonus": null,
+      "placement": "combat-deck",
+      "ability": "Reinforcement: both you and your opponent have a final attack value of 0 in this skirmish.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "base",
+      "confidence": "high",
+      "notes": "Specialty Support icon beside Arbiter."
+    },
+    {
+      "files": {
+        "tassadar": [
+          "Tassadar Technology Cards Summon Archon and Dark Archon.png"
+        ],
+        "aldaris": [
+          "Aldaris Technology Card Summon Archon and Dark Archon.png"
+        ]
+      },
+      "title": "Summon Archon and Dark Archon",
+      "copies": 1,
+      "cost": {
+        "minerals": 0,
+        "gas": 1
+      },
+      "hasStats": false,
+      "major": null,
+      "minor": null,
+      "icons": [
+        "any"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "reinforcementBonus": null,
+      "placement": "play-area",
+      "ability": "Permanent. You may build Archons and Dark Archons by paying their cost and destroying 2 High Templars (Archon) or 1 Dark Templar (Dark Archon) on the active planet.",
+      "abilityGate": null,
+      "keywords": [],
+      "expansion": "bw",
+      "confidence": "high",
+      "notes": "Small Brood War expansion mark printed at the bottom-right corner (both factions). Single physical card covering both unlocks. The core-game 'Summon Archon' card does NOT appear in the VASSAL images."
+    }
+  ],
+  "discrepanciesVsCurrentData": [
+    "Psionic Storm: cost printed 1 mineral / 2 gas; current data has 0/2.",
+    "Increased Reaver Capacity: 3 physical copies (3 dots; 3 distinct printings 10/9, 9/7, 9/8 majors); current copies=2. Minor stat lines (6 attack / 5 health on all three) are not captured in grantedCards. Expansion should be 'bw' (revised card with Collateral Damage).",
+    "Increased Carrier Capacity: 3 physical copies (majors 10/9, 9/9, 9/8); current copies=2. Minor stat lines (5 attack / 6 health) not captured.",
+    "Summon Archon and Dark Archon: one physical card (1 dot), unit label 'Any'; current data splits it into two rows (dark-templar + high-templar, copies 1 each) = 2 cards in deck. Expansion should be 'bw'. Dark Archon/Archon costs are 'their cost' (not printed on this card) — verify 0/1 & 0/2 unlock costs against unit data.",
+    "Recall: printed 'place in your play area', 1 copy; current uses defaults (combat-deck, 2 copies). Destination is 'any area on the active planet containing one of your Arbiters' (from any planet), not 'a planet with an Arbiter'. Unit label is 'Any' (current unitType arbiter).",
+    "Maelstrom: printed play-area, 1 copy; current defaults to combat-deck, 2 copies. Effect: returned to tech deck when opponent reveals Mobilize to block movement into areas containing your Dark Archons. Expansion 'bw'. Unit label 'Any' (current dark-archon).",
+    "Mind Control: 1 copy, Reinforcement card ('+' symbol) with Dark Archon Specialty Support icon; current defaults copies=2 and has no grantedCards/reinforcement modeling. Expansion 'bw'.",
+    "Observers: printed play-area, 1 copy, 'at start of battle pay 1 gas so all your units gain Detector'; current is combat-deck, 2 copies, granting two Reinforcement cards (detector + card-cancellation) — the cancellation card does not exist on the printed card.",
+    "Feedback: printed 'Your opponent must destroy 1 of his assist units' (opponent chooses) — current forceDestroyChooser='caster'. Printed second clause 'His Reinforcement card is then canceled if he does not have any matching units' is not modeled; current requiresCasterSupportSurvives (Dark Archon must survive) is not printed. Expansion 'bw'.",
+    "Singularity Charge: printed Specialty Support icon beside Dragoon; current grantedCard lacks specialtySupport: true.",
+    "Disruptive Web: expansion should be 'bw'. Printed text: opposing ground units lose air-attack capability (current models as subtracting vsFly bonus) and opponent's Air Support modules lose 'Anti-Aircraft Defense' (not modeled).",
+    "Khaydarin Core, Leg Enhancements: correct cost/copies/placement but expansion should be 'bw' (BW mark printed). All PROTOSS rows currently default to expansion 'base'.",
+    "Leg Enhancements: unit label printed 'Any' (current unitType zealot); the condition is cost (gas+minerals) less than number of your Zealots in the battle, attacker only.",
+    "Cloaking Field: unit label printed 'Any' (current unitType arbiter); otherwise matches (0/1, play-area, 1).",
+    "Extra card in current data: 'Reinforcement (+1 Health)' (any, 0/0, 3 copies) — no such Protoss Technology card exists in the VASSAL images (likely a Combat-deck reinforcement, not a tech card).",
+    "Matches (no discrepancy in cost/copies/placement): Hallucination 0/2 x2, Stasis Field 1/2 x2, Shield Battery 1/0 x2, Singularity Charge 0/1 x2, Disruptive Web 0/2 x2, Feedback 0/1 x2, Khaydarin Core 0/2 x1 play-area, Leg Enhancements 1/2 x1 play-area, Cloaking Field 0/1 x1 play-area."
+  ],
+  "aldarisDifferences": [
+    "No rules/cost/stat differences between Tassadar and Aldaris printings; only frame trim color (yellow vs orange).",
+    "Copy file numbering differs: Carrier Tassadar #1/#2/#3 = Aldaris #1/#3/#2; Reaver Tassadar #1/#2/#3 = Aldaris #2/#3/#1 (same set of three stat lines per faction)."
+  ],
+  "summary": "17 distinct titles / 21 printings / 28 physical cards per faction (Carrier and Reaver each 3 distinct printings). Core: Cloaking Field, Hallucination, Increased Carrier Capacity, Observers, Psionic Storm, Recall, Shield Battery, Singularity Charge, Stasis Field. BW (expansion mark): Disruptive Web, Feedback, Increased Reaver Capacity (revised, Collateral Damage), Khaydarin Core, Leg Enhancements, Maelstrom, Mind Control, Summon Archon and Dark Archon. Core-game Increased Reaver Capacity and Summon Archon do NOT appear — VASSAL has only the BW replacements."
+}

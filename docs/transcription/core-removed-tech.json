@@ -1,0 +1,62 @@
+{
+  "source": "Core (pre-Brood War) printings of the 8 Technology card titles that Brood War removes/replaces (sc_bw_rules p.4). Transcribed from: (1) imgur album UZb1A linked in BGG thread 2617277 (English core scans + complete Russian core set), (2) FFG 2007 unit-preview photos on BGG (images 259275 Ghost, 261546 Defiler, 262406 High Templar), (3) BGG image 412726 (core Guardian Aspect / Increased Reaver Capacity). All values cross-checked across at least two sources.",
+  "policy": "Base mode uses these core texts/values. BW mode uses the BW revisions in {terran,zerg,protoss}-tech.json. Collateral Damage is a BW keyword (sc_bw_rules 'New Keywords') and never appears on core cards.",
+  "cards": [
+    {
+      "race": "terran", "title": "Siege Mode", "copies": 2, "cost": { "minerals": 1, "gas": 1 },
+      "icons": ["siege-tank"], "placement": "combat-deck",
+      "printings": [ { "major": { "attack": 8, "health": 8 }, "minor": { "attack": 6, "health": 5 } },
+                     { "major": { "attack": 9, "health": 8 }, "minor": { "attack": 6, "health": 5 } } ],
+      "ability": "Ground Splash Damage.", "keywords": ["ground-splash"],
+      "diffVsBw": "BW: 9/8 & 8/9, adds Collateral Damage. Core: 8/8 & 9/8, Ground Splash only."
+    },
+    {
+      "race": "terran", "title": "Lockdown", "copies": 2, "cost": { "minerals": 0, "gas": 1 },
+      "icons": ["ghost"], "reinforcement": true, "specialtySupportIcons": ["ghost"], "placement": "combat-deck",
+      "ability": "Opposing Vultures, Goliaths, Siege Tanks, Wraiths, Science Vessels, Battlecruisers, Carriers, Scouts, Reavers, and Dragoons in this skirmish lose ground and air attack capabilities.",
+      "keywords": ["lockdown"],
+      "diffVsBw": "BW adds Valkyries and Corsairs (BW-only units). Otherwise identical."
+    },
+    {
+      "race": "zerg", "title": "Metabolic Boost", "copies": 1, "cost": { "minerals": 0, "gas": 2 },
+      "icons": ["any"], "placement": "play-area",
+      "ability": "When you are the attacker, gain +2 health when you destroy an enemy unit in this skirmish and your front-line unit is a Zergling.",
+      "diffVsBw": "Rewording only (BW: 'has sufficient strength to destroy an opposing ground unit'). Same cost/placement."
+    },
+    {
+      "race": "zerg", "title": "Guardian Aspect", "copies": 1, "cost": { "minerals": 0, "gas": 1 },
+      "icons": ["any"], "placement": "play-area",
+      "ability": "You may now build Guardian units by paying 1 gas and destroying one friendly Mutalisk on the active planet.",
+      "diffVsBw": "BW 'Guardian and Devourer Aspect' adds Devourer and says 'paying their cost'. Core: Guardian only, fixed 1 gas."
+    },
+    {
+      "race": "zerg", "title": "Improved Flyer Attack", "copies": 2, "cost": { "minerals": 1, "gas": 1 },
+      "icons": ["guardian"], "placement": "combat-deck",
+      "printings": [ { "major": { "attack": 9, "health": 8 }, "minor": { "attack": 5, "health": 4 } },
+                     { "major": { "attack": 10, "health": 8 }, "minor": { "attack": 5, "health": 4 } } ],
+      "ability": null, "keywords": [],
+      "diffVsBw": "Core: pure Guardian stat card, no rules text. BW: Guardian/Devourer icons, both 9/8, Collateral Damage / Flying Splash (+1 atk/+1 hp on copy 2)."
+    },
+    {
+      "race": "zerg", "title": "Dark Swarm", "copies": 2, "cost": { "minerals": 0, "gas": 2 },
+      "icons": ["defiler"], "reinforcement": true, "specialtySupportIcons": ["defiler"], "placement": "combat-deck",
+      "ability": "All units in this skirmish except Firebats, Zerglings, Ultralisks, and Zealots lose ground attack capability.",
+      "diffVsBw": "BW adds Dark Templars (BW-only unit) to the exception list. Otherwise identical."
+    },
+    {
+      "race": "protoss", "title": "Increased Reaver Capacity", "copies": 3, "cost": { "minerals": 1, "gas": 0 },
+      "icons": ["reaver"], "placement": "return-to-tech-deck",
+      "printings": [ { "major": { "attack": 10, "health": 8 }, "minor": { "attack": 6, "health": 5 } },
+                     { "major": { "attack": 9, "health": 8 }, "minor": { "attack": 6, "health": 5 } },
+                     { "major": { "attack": 9, "health": 7 }, "minor": { "attack": 6, "health": 5 } } ],
+      "ability": "Ground Splash Damage. Return to your Technology deck after use.", "keywords": ["ground-splash"],
+      "diffVsBw": "BW: 10/9, 9/8, 9/7 and adds Collateral Damage. Core: 10/8, 9/8, 9/7, Ground Splash only."
+    },
+    {
+      "race": "protoss", "title": "Summon Archon", "copies": 1, "cost": { "minerals": 0, "gas": 1 },
+      "icons": ["any"], "placement": "play-area",
+      "ability": "You may now build Archon units by paying 1 gas and destroying two friendly High Templar units on the active planet.",
+      "diffVsBw": "BW 'Summon Archon and Dark Archon' adds Dark Archon and says 'paying their cost'. Same card cost 0/1."
+    }
+  ]
+}

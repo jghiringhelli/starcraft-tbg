@@ -1,0 +1,610 @@
+{
+  "race": "protoss",
+  "cards": [
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 1.png",
+        "aldaris": "Aldaris Combat Card 1.png"
+      },
+      "number": 1,
+      "deckSize": 20,
+      "icons": [
+        "zealot",
+        "dark-templar"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 7
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack when your front-line unit is a Dark Templar.",
+      "abilityGate": [
+        "dark-templar"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (1/20); replaces core 1/18."
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 2.png",
+        "aldaris": "Aldaris Combat Card 2.png"
+      },
+      "number": 2,
+      "deckSize": 20,
+      "icons": [
+        "zealot",
+        "corsair",
+        "dark-templar"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 5
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "Front-line Corsair: +2 health. Front-line Dark Templar: +1 attack and +2 health.",
+      "abilityGate": [
+        "corsair",
+        "dark-templar"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (2/20); replaces core 2/18. Two separate gated clauses: corsair -> +2 health; dark-templar -> +1 attack & +2 health."
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 3.png",
+        "aldaris": "Aldaris Combat Card 3.png"
+      },
+      "number": 3,
+      "deckSize": 18,
+      "icons": [
+        "zealot"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 6
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 4.png",
+        "aldaris": "Aldaris Combat Card 4.png"
+      },
+      "number": 4,
+      "deckSize": 18,
+      "icons": [
+        "zealot",
+        "dragoon"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 5,
+        "health": 7
+      },
+      "minor": {
+        "attack": 1,
+        "health": 6
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 5.png",
+        "aldaris": "Aldaris Combat Card 5.png"
+      },
+      "number": 5,
+      "deckSize": 18,
+      "icons": [
+        "zealot",
+        "dragoon"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 6,
+        "health": 6
+      },
+      "minor": {
+        "attack": 1,
+        "health": 6
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack against a flying opponent when your front-line unit is a Dragoon.",
+      "abilityGate": [
+        "dragoon"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 6.png",
+        "aldaris": "Aldaris Combat Card 6.png"
+      },
+      "number": 6,
+      "deckSize": 18,
+      "icons": [
+        "scout",
+        "dragoon"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 7.png",
+        "aldaris": "Aldaris Combat Card 7.png"
+      },
+      "number": 7,
+      "deckSize": 18,
+      "icons": [
+        "scout",
+        "dragoon"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack against a flying opponent.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 8.png",
+        "aldaris": "Aldaris Combat Card 8.png"
+      },
+      "number": 8,
+      "deckSize": 18,
+      "icons": [
+        "scout"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 9.png",
+        "aldaris": "Aldaris Combat Card 9.png"
+      },
+      "number": 9,
+      "deckSize": 20,
+      "icons": [
+        "scout",
+        "corsair"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 4,
+        "health": 3
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack against a flying opponent.",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (9/20); replaces core 9/18."
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 10.png",
+        "aldaris": "Aldaris Combat Card 10.png"
+      },
+      "number": 10,
+      "deckSize": 18,
+      "icons": [
+        "carrier",
+        "reaver"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 8
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 11.png",
+        "aldaris": "Aldaris Combat Card 11.png"
+      },
+      "number": 11,
+      "deckSize": 18,
+      "icons": [
+        "carrier",
+        "reaver"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 8
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": null,
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 12.png",
+        "aldaris": "Aldaris Combat Card 12.png"
+      },
+      "number": 12,
+      "deckSize": 18,
+      "icons": [
+        "archon",
+        "reaver"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 8
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "Has Ground Splash Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 13.png",
+        "aldaris": "Aldaris Combat Card 13.png"
+      },
+      "number": 13,
+      "deckSize": 18,
+      "icons": [
+        "archon"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 9,
+        "health": 8
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": "Has Ground/Flying Splash Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash",
+        "flying-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Bold keyword printed as 'Ground/Flying Splash Damage'."
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 14.png",
+        "aldaris": "Aldaris Combat Card 14.png"
+      },
+      "number": 14,
+      "deckSize": 18,
+      "icons": [
+        "carrier",
+        "archon"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 9,
+        "health": 8
+      },
+      "minor": {
+        "attack": 5,
+        "health": 2
+      },
+      "reinforcementBonus": null,
+      "ability": "Gains Ground/Flying Splash Damage when your front-line unit is an Archon.",
+      "abilityGate": [
+        "archon"
+      ],
+      "keywords": [
+        "ground-splash",
+        "flying-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 15.png",
+        "aldaris": "Aldaris Combat Card 15.png"
+      },
+      "number": 15,
+      "deckSize": 18,
+      "icons": [
+        "carrier",
+        "archon"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 8,
+        "health": 9
+      },
+      "minor": {
+        "attack": 2,
+        "health": 5
+      },
+      "reinforcementBonus": null,
+      "ability": "Gains Ground/Flying Splash Damage when your front-line unit is an Archon.",
+      "abilityGate": [
+        "archon"
+      ],
+      "keywords": [
+        "ground-splash",
+        "flying-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 16.png",
+        "aldaris": "Aldaris Combat Card 16.png"
+      },
+      "number": 16,
+      "deckSize": 18,
+      "icons": [
+        "reaver"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 7
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "Has Ground Splash Damage.",
+      "abilityGate": null,
+      "keywords": [
+        "ground-splash"
+      ],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 17.png",
+        "aldaris": "Aldaris Combat Card 17.png"
+      },
+      "number": 17,
+      "deckSize": 18,
+      "icons": [],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "major": null,
+      "minor": null,
+      "reinforcementBonus": {
+        "attack": 0,
+        "health": 1
+      },
+      "ability": "+1 health (reinforcement).",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Reinforcement card: top strip shows the '+' reinforcement symbol flanked by four blue energy panels, no attack/health numerals. Unit slot shows the faction emblem labelled 'Any' (no specific unit type; emblem art differs per faction: Tassadar vs Aldaris). No Specialty Support icon visible."
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 18.png",
+        "aldaris": "Aldaris Combat Card 18.png"
+      },
+      "number": 18,
+      "deckSize": 18,
+      "icons": [],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "major": null,
+      "minor": null,
+      "reinforcementBonus": {
+        "attack": 0,
+        "health": 1
+      },
+      "ability": "+1 health (reinforcement).",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Reinforcement card: top strip shows the '+' reinforcement symbol flanked by four blue energy panels, no attack/health numerals. Unit slot shows the faction emblem labelled 'Any' (no specific unit type; emblem art differs per faction: Tassadar vs Aldaris). No Specialty Support icon visible."
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 19.png",
+        "aldaris": "Aldaris Combat Card 19.png"
+      },
+      "number": 19,
+      "deckSize": 20,
+      "icons": [],
+      "reinforcement": true,
+      "specialtySupportIcons": [],
+      "major": null,
+      "minor": null,
+      "reinforcementBonus": {
+        "attack": 0,
+        "health": 1
+      },
+      "ability": "+1 health (reinforcement).",
+      "abilityGate": null,
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (19/20), new addition. Reinforcement card: top strip shows the '+' reinforcement symbol flanked by four blue energy panels, no attack/health numerals. Unit slot shows the faction emblem labelled 'Any' (no specific unit type; emblem art differs per faction: Tassadar vs Aldaris). No Specialty Support icon visible."
+    },
+    {
+      "files": {
+        "tassadar": "Tassadar Combat Card 20.png",
+        "aldaris": "Aldaris Combat Card 20.png"
+      },
+      "number": 20,
+      "deckSize": 20,
+      "icons": [
+        "corsair",
+        "dark-templar"
+      ],
+      "reinforcement": false,
+      "specialtySupportIcons": [],
+      "major": {
+        "attack": 7,
+        "health": 6
+      },
+      "minor": {
+        "attack": 3,
+        "health": 4
+      },
+      "reinforcementBonus": null,
+      "ability": "+1 attack against a flying opponent when your front-line unit is a Corsair.",
+      "abilityGate": [
+        "corsair"
+      ],
+      "keywords": [],
+      "splashRestriction": null,
+      "confidence": "high",
+      "notes": "Brood War card (20/20), new addition."
+    }
+  ],
+  "missingCoreCards": [
+    1,
+    2,
+    9
+  ],
+  "aldarisDifferences": [
+    {
+      "cards": [
+        17,
+        18,
+        19
+      ],
+      "difference": "Cosmetic only: the 'Any' reinforcement emblem art differs (Tassadar emblem vs Aldaris blade emblem). Text and bonus identical."
+    },
+    {
+      "cards": "all",
+      "difference": "Cosmetic only: Aldaris frames have orange accents vs Tassadar yellow/blue. No stat, icon, text or numbering differences found."
+    }
+  ],
+  "summary": "40 images (20 Tassadar + 20 Aldaris), content-identical per card number. Files 3-8 and 10-18 are core cards (/18); files 1, 2, 9, 19, 20 are Brood War cards (/20). The core versions 1/18, 2/18, 9/18 are not in the image set (they are exactly the cards BW removes), so the core deck as shipped cannot be fully reconstructed from images; the BW 20-card deck (core 3-8,10-18 + BW 1,2,9,19,20) is complete. Reinforcement cards 17, 18, 19 print no stat pairs and give +1 health to any unit. For reinforcement cards icons=[] means 'Any' unit; major/minor are null."
+}
