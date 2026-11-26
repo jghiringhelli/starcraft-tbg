@@ -7,7 +7,7 @@
 // engine/game.ts) — slices toward games/meq's architecture, where an external "brain" resolves
 // each strategic decision instead of one hardcoded engine default for every player.
 import type { GameState, FactionId } from '../engine/types';
-import type { PlanningAction, MobilizeCandidate, CardPlayCandidate, SkirmishPairingContext, UnitBuildCandidate, RetreatContext, RetreatCandidate } from '../engine/game';
+import type { PlanningAction, MobilizeCandidate, CardPlayCandidate, SkirmishPairingContext, UnitBuildCandidate, RetreatContext, RetreatCandidate, OptionChoice, MobilizeMoveOption } from '../engine/game';
 
 // A redacted, per-seat projection of the state. M0 passes the raw state through for headless
 // self-play; M1 replaces this with viewFor(state, seat) enforcing §visibility from core-model.
@@ -42,6 +42,12 @@ export interface Agent {
   // returns an area not in candidates), the engine falls back to the mobilizing area if still
   // legal, else the first legal candidate (see engine/game.ts::performRetreat).
   chooseRetreatTarget?(view: SeatView, seat: FactionId, ctx: RetreatContext, candidates: RetreatCandidate[]): string;
+  // Any generic engine `option` choice (which visible order to execute, the Event Card Option,
+  // Event/Leadership "you may" picks...), identified by its `context`. Returning undefined (or an
+  // id not in `options`) keeps the engine's documented default for that choice.
+  chooseOption?(view: SeatView, seat: FactionId, context: string, options: OptionChoice[]): string | undefined;
+  // Move-by-move Mobilize (the same options a human gets, one move per call; 'done' to finish).
+  chooseMobilizeMove?(view: SeatView, seat: FactionId, planetId: string, ctx: { battleAreaId?: string; movedCount: number; options: MobilizeMoveOption[] }): string;
 }
 
 export interface AgentFactory {

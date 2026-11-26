@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FactionId, GameState, Mode, HouseRuleId } from '../engine/types';
-import { LEADERSHIP_CARDS_BY_FACTION_STAGE, newGame, legalPlanningActions, placeOrder, beginPlaceOrder, nextPlanningSeat, beginRegroup, beginExecution, resumeExecution, beginLeadershipSetup } from '../engine/index';
+import { LEADERSHIP_CARDS_BY_FACTION_STAGE, newGame, legalPlanningActions, placeOrder, beginPlaceOrder, nextPlanningSeat, beginRegroup, beginExecution, resumeExecution, beginLeadershipSetup, AI_TAKEOVER } from '../engine/index';
 import type { PlanningAction, ExecutionSession, PendingChoice } from '../engine/index';
 
 /** Broadcast view while the host's session waits on a decision (see the broadcast effect). */
 type NetGameState = GameState & { netPending?: PendingChoice };
-import { makeGreedyAgent } from '../ai/baseline';
+import { makeLeaderAgent } from '../ai/leader';
+import { agentDecisions } from '../ai/decisions';
+import type { Agent } from '../ai/types';
 import SetupScreen from './SetupScreen';
 import GalaxySetupScreen from './GalaxySetupScreen';
 import type { GalaxySetupState, GalaxyAction } from '../engine/galaxySetup';
@@ -15,17 +17,18 @@ import FactionPanel from './FactionPanel';
 import ResearchBrowser from './ResearchBrowser';
 import LogPanel from './LogPanel';
 import PlanningControls from './PlanningControls';
-import ExecutionDecisionPanel from './ExecutionDecisionPanel';
+import DecisionDialog, { decisionKey } from './DecisionDialog';
+import { makeFmt } from './labels';
 import CombatWindow, { isCombatChoice } from './CombatWindow';
 import Collapsible from './Collapsible';
 import StandingBar from './StandingBar';
 import StrengthComparison from './StrengthComparison';
 import ColorBlindToggle, { useColorBlindMode } from './ColorBlindToggle';
 import ReferenceLinks from './ReferenceLinks';
-import { normalThreshold } from '../engine/index';
+import { normalThreshold, CATALOG } from '../engine/index';
 import { useGameSession } from '../net/session';
 import {
-  emptyRoster, seatsOf, markDisconnected, type NetAction, type NetLobby, type NetState, type Roster, type SeatId,
+  emptyRoster, seatsOf, markDisconnected, markReconnected, type NetAction, type NetLobby, type NetState, type Roster, type SeatId,
 } from '../net/roles';
 import { applyRemoteAction, claimSeat as hostClaimSeat, dropPlayer } from '../net/host';
 import { JoinScreen, NetPanel, HostCodeBanner, OnlineLobby } from './NetPanel';
@@ -92,14 +95,13 @@ export default function App() {
   // planet on the board with a matching legal action; clicking one places that order directly.
   const [pendingActionKind, setPendingActionKind] = useState<{ kind: PlanningAction['kind']; special: boolean; star?: boolean } | null>(null);
 
-  const greedy = useCallback(makeGreedyAgent(), []);
 
   // ---- Multiplayer session (host-authoritative, off by default). ----
   // Mirrors games/meq's src/net architecture: the host holds the one true
   // GameState and applies every action (its own + remote); clients only ever
-  // send NetActions and render whatever state the host pushes back. This is a
-  // deliberately thin layer (no reconnect grace period yet — a dropped
-  // connection immediately frees its seat(s) back to open/AI). Execution/Regroup run
+  // send NetActions and render whatever state the host pushes back. A dropped
+  // connection keeps the player's seat(s) reserved while the AI plays them; the same
+  // player (stable id) reconnecting takes them back. Execution/Regroup run
   // as a live session on the host; whenever it pauses on a decision for a seat held
   // by a remote human, the host broadcasts it as `netPending` and that client answers
   // from its own panel (`answerChoice`). Known gap: starting placements resolve before
@@ -109,6 +111,19 @@ export default function App() {
   rosterRef.current = roster;
   const gameRef = useRef<GameState | null>(null);
   gameRef.current = game;
+  // One leader agent per AI seat for the whole game (spec/ai.md): the same agent the headless
+  // simulations use, for Planning and for the Execution decisions it covers.
+  const agentsRef = useRef(new Map<FactionId, Agent>());
+  const agentFor = (seat: FactionId): Agent => {
+    let a = agentsRef.current.get(seat);
+    if (!a) { a = makeLeaderAgent(gameRef.current?.rngState ?? 1)(seat); agentsRef.current.set(seat, a); }
+    return a;
+  };
+  // Client: the game it joined, to reconnect automatically after a drop or a reload.
+  const rejoinRef = useRef<{ code: string; name: string } | null>(readRejoin());
+  const [reconnecting, setReconnecting] = useState(false);
+  // Client leaving on purpose: host messages still in flight must not re-open the game.
+  const leavingRef = useRef(false);
   const [pendingHost, setPendingHost] = useState(false);
   // State versioning (see NetState.netSeq). Host: bumped on every state change it broadcasts and on
   // every remote decision it accepts or rejects. Client: the last version received, and the version
@@ -141,12 +156,13 @@ export default function App() {
   function resync() { netSeqRef.current++; broadcastNow(); }
   const net = useGameSession({
     onState: (s) => {
+      if (leavingRef.current) return;
       seenSeqRef.current = s.netSeq ?? 0; setSeenSeq(s.netSeq ?? 0);
       if ('netLobby' in s) { setLobby(s.netLobby); setGalaxy(null); setGame(null); }
       else if ('netGalaxy' in s) { setGalaxy(s.netGalaxy); setLobby(null); setGame(null); }
       else { setGame(s); setLobby(null); setGalaxy(null); }
     },
-    onRoster: (r) => setRoster(r),
+    onRoster: (r) => { if (!leavingRef.current) setRoster(r); },
     onRemoteAction: (playerId, action) => {
       // A decision taken on a view older than the host's current state is refused; the client
       // gets the current state again and decides on what it actually sees.
@@ -196,11 +212,14 @@ export default function App() {
       gameRef.current = next;
       setGame(next);
     },
-    onJoin: () => {
-      // Bring the newcomer up to date immediately — broadcasts only otherwise
-      // fire on game/roster CHANGE, which may not happen again for a while.
-      broadcastNow();
-      const r = rosterRef.current;
+    onJoin: (playerId) => {
+      // A returning player (same stable id) takes their reserved seat(s) back from the AI.
+      const r0 = rosterRef.current;
+      const r = r0 ? markReconnected(r0, playerId) : r0;
+      if (r && r !== r0) { rosterRef.current = r; setRoster(r); }
+      // Bring the newcomer up to date immediately, with a new version so a decision UI it left
+      // locked before the drop reopens on what is pending now.
+      resync();
       if (r) net.broadcastRoster(r);
     },
     onClaim: (playerId, name, seat, release) => {
@@ -212,10 +231,12 @@ export default function App() {
       // A released lobby seat goes back to the AI's default Stage I card.
       if (release) setLobby((l) => (l ? { ...l, stage1: { ...l.stage1, [seat]: undefined } } : l));
     },
+    // A dropped connection keeps the seat(s) reserved for the same player; meanwhile the AI plays
+    // them (isAiSeat: a disconnected human counts as AI), including any decision already pending.
     onLeave: (playerId) => {
-      setRoster((r) => (r ? dropPlayer(markDisconnected(r, playerId), playerId) : r));
+      setRoster((r) => (r ? markDisconnected(r, playerId) : r));
     },
-    onKicked: () => { window.alert('The host removed you from the game.'); setGame(null); },
+    onKicked: () => { rejoinRef.current = null; writeRejoin(null); window.alert('The host removed you from the game.'); setGame(null); },
   });
 
   // Host: push authoritative state / roster to clients whenever they change. While an
@@ -241,7 +262,10 @@ export default function App() {
     setSentSeq(seenSeqRef.current);
     net.sendAction({ ...a, seq: seenSeqRef.current });
   };
-  const awaitingHost = net.role === 'client' && sentSeq === seenSeq;
+  const awaitingHost = net.role === 'client' && (sentSeq === seenSeq || !net.connected);
+  const reconnectBanner = reconnecting
+    ? <p className="net-reconnecting" role="status">Connection to the host lost — reconnecting… The AI plays your seat until you are back.</p>
+    : null;
 
   // Look for an autosaved in-progress solo game on first load.
   useEffect(() => { setResumable(loadSavedGame()); }, []);
@@ -251,6 +275,7 @@ export default function App() {
     houseRules?: HouseRuleId[], stage1LeadershipCardId?: string,
   ) => {
     clearSavedGame();
+    agentsRef.current.clear();
     setPendingHuman(human);
     setPendingStage1Card(stage1LeadershipCardId);
     if (pendingHost) {
@@ -279,6 +304,8 @@ export default function App() {
     const c = roster?.[seat];
     return !!c && c.kind === 'human' && c.connected !== false;
   };
+  const isHumanSeatNowRef = useRef(isHumanSeatNow);
+  isHumanSeatNowRef.current = isHumanSeatNow;
 
   // Drive interactive galaxy setup (host / solo only): every seat no human holds auto-resolves
   // instantly, exactly like the Planning-phase AI effect below.
@@ -314,7 +341,7 @@ export default function App() {
       : undefined, { deferSetupPlacement: true });
     // Starting transports / Overmind & Warp Gate tokens / Storage Facilities tokens: every human
     // seat (local, or remote — answered over the network) decides; AI seats take their default.
-    const setupSession = beginLeadershipSetup(s, undefined, s.turnOrder.filter(isHumanSeatNow));
+    const setupSession = beginLeadershipSetup(s, undefined, (seat) => isHumanSeatNowRef.current(seat));
     if (setupSession.done) setGame(setupSession.state!);
     else { setGame(s); setExecSession(setupSession); }
     setHumanSeat(pendingHuman);
@@ -330,28 +357,62 @@ export default function App() {
   // any faction/seat choices or the galaxy draft even start — so the game code is shareable right
   // away (games/meq parity), not only once the host has finished soloing the whole galaxy draft.
   const hostOnline = useCallback(() => {
+    leavingRef.current = false;
     setPendingHost(true);
     setLanding('setup-host');
     net.createHost().catch(() => {});
   }, [net]);
 
   const joinGame = useCallback(async (code: string, name: string) => {
-    try { await net.join(code, name); setLanding('menu'); }
-    catch { /* error surfaced via net.error */ }
+    try {
+      leavingRef.current = false;
+      await net.join(code, name); setLanding('menu');
+      rejoinRef.current = { code, name }; writeRejoin(rejoinRef.current);
+    } catch { /* error surfaced via net.error */ }
   }, [net]);
+
+  // Client: the link to the host dropped (network cut, host unreachable) — retry every few
+  // seconds with the same identity; the host gives the seat(s) back as soon as we are in again.
+  useEffect(() => {
+    if (net.role !== 'client' || net.connected || !rejoinRef.current) { setReconnecting(false); return; }
+    setReconnecting(true);
+    let busy = false;
+    const tryJoin = () => {
+      if (busy || !rejoinRef.current) return;
+      busy = true;
+      net.join(rejoinRef.current.code, rejoinRef.current.name).catch(() => {}).finally(() => { busy = false; });
+    };
+    const id = setInterval(tryJoin, 3000);
+    return () => clearInterval(id);
+  }, [net.role, net.connected, net.join]);
+
+  // Client: a reload (or a tab restored) rejoins the game it was in, as the same player.
+  useEffect(() => {
+    const r = rejoinRef.current;
+    if (r && net.role === 'off') joinGame(r.code, r.name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const leaveNet = useCallback(() => {
     const wasClient = net.role === 'client';
-    net.leave();
+    rejoinRef.current = null; writeRejoin(null);
+    if (wasClient) leavingRef.current = true;
+    if (wasClient && roster) {
+      // Leaving on purpose gives the seat(s) up (the AI keeps them) — unlike a drop, which keeps
+      // them reserved for our return. Give the release messages a moment to go out.
+      for (const seat of seatsOf(roster, net.playerId)) net.claimSeat(seat, true);
+      setTimeout(() => net.leave(), 300);
+    } else net.leave();
     setRoster(null);
     setSentSeq(null);
     setLobby(null);
     if (wasClient) { setGame(null); setGalaxy(null); }
     setLanding('menu');
-  }, [net]);
+  }, [net, roster]);
 
-  // Closing / reloading the tab leaves the session cleanly, so the host sees the drop at once
-  // (an abrupt WebRTC drop is otherwise only noticed after the ICE consent timeout, ~30 s).
+  // Closing / reloading the tab closes the connection cleanly, so the host sees the drop at once
+  // (an abrupt drop is caught by the heartbeat within seconds). The seat stays reserved: the AI
+  // plays it until this player rejoins (a reload rejoins automatically).
   useEffect(() => {
     if (net.role === 'off') return;
     const bye = () => net.leave();
@@ -389,6 +450,12 @@ export default function App() {
     setLanding('menu');
   }, [net.role, leaveNet]);
 
+  // Host: removing a player frees their seat(s) for good (the AI keeps them; anyone may claim them).
+  const kickPlayer = useCallback((playerId: string) => {
+    net.kick(playerId);
+    setRoster((r) => (r ? dropPlayer(r, playerId) : r));
+  }, [net]);
+
   const handleClaimSeat = useCallback((seat: SeatId, release: boolean) => {
     if (net.role === 'client') { net.claimSeat(seat, release); return; }
     setRoster((r) => {
@@ -413,6 +480,12 @@ export default function App() {
     const c = roster[seat];
     return !c || c.kind !== 'human' || c.connected === false;
   }, [net.role, roster, humanSeat]);
+  const isAiSeatRef = useRef(isAiSeat);
+  isAiSeatRef.current = isAiSeat;
+  // Live predicates for interactive sessions: consulted at every decision, so a seat whose player
+  // drops out is played by the AI from then on and becomes interactive again when they return.
+  const humanLive = useCallback((seat: FactionId) => !isAiSeatRef.current(seat), []);
+  const aiDecisions = (s: GameState) => agentDecisions(agentFor, s.turnOrder, s, (seat) => isAiSeatRef.current(seat));
 
   // Drive the planning phase: AI-controlled seats auto-resolve one order at a
   // time (in strict turn order via nextPlanningSeat — no separate queue
@@ -430,10 +503,10 @@ export default function App() {
     if (!isAiSeat(seat)) return; // wait for that seat's human to act
     const legal = legalPlanningActions(game, seat);
     if (legal.length === 0) return;
-    const agent = greedy(seat);
-    const action = agent.planOrder(game, seat, legal);
+    const action = agentFor(seat).planOrder(game, seat, legal);
     setGame(placeOrder(game, seat, action));
-  }, [game, net.role, isAiSeat, greedy, execSession]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game, net.role, isAiSeat, execSession]);
 
   // Dev builds only: a read-only window hook so E2E/QA scripts can assert on the real state (they
   // still act exclusively through the UI), and the engine invariants checked on every state change
@@ -443,9 +516,11 @@ export default function App() {
     // The state on screen: a paused session's working state (what the host also broadcasts).
     const shown = execSession && !execSession.done ? execSession.working : game;
     (window as unknown as { __sctbg?: unknown }).__sctbg = { game: shown, role: net.role, mySeats };
-    if (!shown) return;
-    try { checkInvariants(shown); } catch (e) {
-      console.error(`[invariant] round ${shown.round} ${shown.phase}: ${(e as Error).message}`);
+    // Invariants hold between steps, not inside one: mid-combat, attackers and defenders legally
+    // share an area. A paused session's working state is checked once the session settles.
+    if (!game || (execSession && !execSession.done)) return;
+    try { checkInvariants(game); } catch (e) {
+      console.error(`[invariant] round ${game.round} ${game.phase}: ${(e as Error).message}`);
     }
   }, [game, execSession, net.role, mySeats.join(',')]);
 
@@ -479,17 +554,18 @@ export default function App() {
     return mySeats.includes(b.attacker) || mySeats.includes(b.defender);
   };
 
-  // Every seat a connected human drives (local or remote): their decisions pause the session.
-  const humanSeats: FactionId[] = game ? game.turnOrder.filter((s) => !isAiSeat(s)) : [];
 
   const doExecution = useCallback(() => {
     if (!game) return;
     if (net.role === 'client') { net.sendAction({ t: 'runExecution' }); return; }
-    const session = beginExecution(game, undefined, humanSeats);
+    // Seats a connected human drives pause the session for their decisions; AI seats decide with
+    // their leader agent.
+    const session = beginExecution(game, aiDecisions(game), humanLive);
     if (battleEndedForMe(game.lastBattle?.id, session)) setReviewBattle(true);
     if (session.done) { setGame(session.state!); return; }
     setExecSession(session);
-  }, [game, net, mySeats, humanSeats]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game, net, mySeats, humanLive]);
 
   // Answers the currently-pending human decision (ExecutionDecisionPanel) and drives the
   // generator forward; once it completes, commits the final GameState exactly like the old
@@ -515,14 +591,23 @@ export default function App() {
   execSessionRef.current = execSession;
   answerRef.current = answerExecution;
 
+  // A decision pending for a seat the AI now plays (its online player dropped out) is taken by
+  // the AI, exactly as an AI seat would (host / solo only — clients just render).
+  useEffect(() => {
+    if (net.role === 'client') return;
+    const pend = execSession && !execSession.done ? execSession.pendingChoice : undefined;
+    if (!pend || !('seat' in pend) || !pend.seat || !isAiSeat(pend.seat as FactionId)) return;
+    answerExecution(AI_TAKEOVER);
+  }, [execSession, isAiSeat, net.role, answerExecution]);
+
   // Regrouping is interactive too (Event cards, Strategy cards, hand-limit discard): it runs as a
   // pausable session through the same ExecutionDecisionPanel / answerExecution path.
   const startRegroup = useCallback((decisions: Parameters<typeof beginRegroup>[1]) => {
     if (!game) return;
-    const session = beginRegroup(game, decisions, humanSeats);
+    const session = beginRegroup(game, decisions, humanLive);
     if (session.done) { setGame(session.state!); return; }
     setExecSession(session);
-  }, [game, humanSeats]);
+  }, [game, humanLive]);
 
   const doRegroup = useCallback(() => {
     if (!game) return;
@@ -532,7 +617,7 @@ export default function App() {
   }, [game, net, startRegroup]);
 
   const resume = useCallback(() => {
-    if (resumable) { setGame(resumable.state); setHumanSeat(resumable.humanSeat); }
+    if (resumable) { agentsRef.current.clear(); setGame(resumable.state); setHumanSeat(resumable.humanSeat); }
   }, [resumable]);
 
   // ---- Landing / setup / join screens (no game in hand yet) ----
@@ -540,7 +625,7 @@ export default function App() {
     if (lobby) {
       return (
         <OnlineLobby
-          net={net} lobby={lobby} roster={roster} onClaim={handleClaimSeat} onKick={net.kick} onLeave={leaveNet}
+          net={net} lobby={lobby} roster={roster} onClaim={handleClaimSeat} onKick={kickPlayer} onLeave={leaveNet}
           onStage1={(seat, cardId) => {
             if (net.role === 'client') net.sendAction({ t: 'stage1Pick', seat, cardId });
             else setLobby({ ...lobby, stage1: { ...lobby.stage1, [seat]: cardId } });
@@ -555,6 +640,7 @@ export default function App() {
       return (
         <>
           <HostCodeBanner net={net} />
+          {reconnectBanner}
           {awaitingHost && <p className="hint net-awaiting">Sent — waiting for the host…</p>}
           <GalaxySetupScreen gs={galaxy} human={awaitingHost ? null : me} onAct={galaxyAct} />
         </>
@@ -576,7 +662,7 @@ export default function App() {
         <div className="setup-screen">
           <header className="app-header"><h1>StarCraft: The Board Game</h1></header>
           <main className="app-main setup-main">
-            <p className="hint">Connected to host — waiting for the game to start…</p>
+            {reconnectBanner ?? <p className="hint">Connected to host — waiting for the game to start…</p>}
             <button className="ghost" onClick={leaveNet}>Cancel</button>
           </main>
         </div>
@@ -606,62 +692,71 @@ export default function App() {
     );
   }
 
-  const planningDone = game.phase === 'planning' && !nextPlanningSeat(game);
-  const upSeat = game.phase === 'planning' ? nextPlanningSeat(game) : undefined;
+  // What the table shows: a paused Execution/Regroup session's working state (orders already
+  // resolved, units moved, cards drawn) — the same state the host broadcasts to its clients.
+  const live = execSession && !execSession.done ? execSession.working : game;
+  const planningDone = live.phase === 'planning' && !nextPlanningSeat(live);
+  const upSeat = live.phase === 'planning' ? nextPlanningSeat(live) : undefined;
   const humanTurn = !!upSeat && mySeats.includes(upSeat);
   // A decision is pending somewhere (host: its own live session; client: the one the host broadcast).
-  const busy = !!execSession || (net.role === 'client' && (!!(game as NetGameState).netPending || awaitingHost));
-  const humanLegal = humanTurn && upSeat ? legalPlanningActions(game, upSeat) : [];
+  const busy = !!execSession || (net.role === 'client' && (!!(live as NetGameState).netPending || awaitingHost));
+  const humanLegal = humanTurn && upSeat ? legalPlanningActions(live, upSeat) : [];
+  const fmt = makeFmt(live);
+  const pend: PendingChoice | undefined = net.role === 'client' ? (live as NetGameState).netPending : execSession?.pendingChoice;
+  const pendPlanet = pend ? ((pend as { planetId?: string }).planetId
+    ?? (pend as { battle?: { planetId?: string } }).battle?.planetId
+    ?? (pend as { ctx?: { planetId?: string } }).ctx?.planetId) : undefined;
 
-  const alive = game.turnOrder.filter((fid) => !game.factions[fid]!.eliminated);
+  const alive = live.turnOrder.filter((fid) => !live.factions[fid]!.eliminated);
   const leader = alive.length
-    ? alive.reduce((best, fid) => (game.factions[fid]!.conquest > game.factions[best]!.conquest ? fid : best), alive[0]!)
+    ? alive.reduce((best, fid) => (live.factions[fid]!.conquest > live.factions[best]!.conquest ? fid : best), alive[0]!)
     : undefined;
   const standingSummary = leader
-    ? `${leader} leads ${game.factions[leader]!.conquest}/${normalThreshold(game, leader)}`
+    ? `${leader} leads ${live.factions[leader]!.conquest}/${normalThreshold(live, leader)}`
     : 'no factions in play';
 
   return (
     <div className="play-screen">
+      {reconnectBanner}
       <header className="app-header">
         <h1>StarCraft: The Board Game</h1>
         <span className="subtitle">
-          {game.mode === 'base' ? 'Base game' : 'Base + Brood War'} · round {game.round} · phase {game.phase}
+          {live.mode === 'base' ? 'Base game' : 'Base + Brood War'} · round {live.round} · phase {live.phase}
         </span>
         <ColorBlindToggle enabled={colorblindMode} onToggle={setColorblindMode} />
         <GameMenu onBackToMenu={backToMenu} onDeleteGame={deleteGame} isOnline={net.role !== 'off'} />
       </header>
 
-      {game.winner && (
+      {live.winner && (
         <div className="game-over-banner">
-          🏆 Game over — winner: {Array.isArray(game.winner) ? game.winner.join(', ') : game.winner}
+          🏆 Game over — winner: {Array.isArray(live.winner) ? live.winner.join(', ') : live.winner}
         </div>
       )}
 
       <div className="top-rail">
         <Collapsible id="standing" icon="🏆" label="Standing" summary={standingSummary} open={isPanelOpen('standing')} onToggle={togglePanel}>
-          <StandingBar game={game} />
+          <StandingBar game={live} />
         </Collapsible>
         <Collapsible id="strength" icon="⚔️" label="Strength" summary="military power comparison" open={isPanelOpen('strength')} onToggle={togglePanel}>
-          <StrengthComparison game={game} />
+          <StrengthComparison game={live} />
         </Collapsible>
         <Collapsible id="reference" icon="📖" label="Reference" summary="official rules & FAQ" open={isPanelOpen('reference')} onToggle={togglePanel}>
           <ReferenceLinks />
         </Collapsible>
         {net.role !== 'off' && (
           <Collapsible id="net" icon="🌐" label="Online" summary={net.gameId ?? undefined} open={isPanelOpen('net')} onToggle={togglePanel}>
-            <NetPanel net={net} seats={game.turnOrder} roster={roster} onClaim={handleClaimSeat} onKick={net.kick} onLeave={leaveNet} />
+            <NetPanel net={net} seats={live.turnOrder} roster={roster} onClaim={handleClaimSeat} onKick={kickPlayer} onLeave={leaveNet} />
           </Collapsible>
         )}
       </div>
 
       <main className="app-main play-main">
         <aside className="sidebar">
-          {game.turnOrder.map((fid) => {
-            const f = game.factions[fid]!;
+          {live.turnOrder.map((fid) => {
+            const f = live.factions[fid]!;
             const summary = f.eliminated ? 'eliminated' : `conquest ${f.conquest} · workers ${f.workerPool}`;
             const mine = mySeats.includes(fid);
-            const teamIdx = game.teams?.[fid];
+            const teamIdx = live.teams?.[fid];
             const teamLabel = teamIdx !== undefined ? `Team ${String.fromCharCode(65 + teamIdx)}` : undefined;
             return (
               <Collapsible
@@ -669,7 +764,7 @@ export default function App() {
                 open={isPanelOpen(`faction-${fid}`)} onToggle={togglePanel} dir="col"
               >
                 {teamLabel && <div className={`team-badge team-badge--${teamIdx}`}>{teamLabel}</div>}
-                <FactionPanel game={game} seat={fid} isHuman={mine} />
+                <FactionPanel game={live} seat={fid} isHuman={mine} />
               </Collapsible>
             );
           })}
@@ -678,16 +773,16 @@ export default function App() {
               id={`research-${upSeat}`} icon="🔬" label="Research" summary="available technology"
               open={isPanelOpen(`research-${upSeat}`)} onToggle={togglePanel} dir="col"
             >
-              <ResearchBrowser game={game} seat={upSeat} />
+              <ResearchBrowser game={live} seat={upSeat} />
             </Collapsible>
           )}
         </aside>
 
         <section className="center-column">
-          {game.phase === 'planning' && (
+          {live.phase === 'planning' && (
             <div className="turn-tracker">
-              {game.turnOrder.filter((fid) => !game.factions[fid]!.eliminated).map((fid) => {
-                const placed = Object.values(game.planets).flatMap((p) => p.orderStack).filter((o) => o.faction === fid);
+              {live.turnOrder.filter((fid) => !live.factions[fid]!.eliminated).map((fid) => {
+                const placed = Object.values(live.planets).flatMap((p) => p.orderStack).filter((o) => o.faction === fid);
                 const isUp = fid === upSeat;
                 return (
                   <span key={fid} className={`turn-chip ${isUp ? 'turn-chip--active' : ''}`} style={{ borderColor: FACTION_COLOR[fid] ?? '#888' }}>
@@ -701,55 +796,58 @@ export default function App() {
             </div>
           )}
           <div className="phase-controls">
-            {awaitingHost && !(game as NetGameState).netPending && <p className="hint net-awaiting">Sent — waiting for the host…</p>}
-            {game.phase === 'planning' && !planningDone && (
+            {awaitingHost && !(live as NetGameState).netPending && <p className="hint net-awaiting">Sent — waiting for the host…</p>}
+            {live.phase === 'planning' && !planningDone && (
               <p className="hint">
                 {humanTurn ? `Your turn (${upSeat})` : `${upSeat} (${isAiSeat(upSeat!) ? 'AI' : 'human'}) is acting…`}
               </p>
             )}
-            {planningDone && !game.winner && net.role !== 'client' && !execSession && (
+            {planningDone && !live.winner && net.role !== 'client' && !execSession && (
               <button className="primary" onClick={doExecution}>Run Execution ▶</button>
             )}
-            {planningDone && !game.winner && net.role === 'client' && !(game as NetGameState).netPending && (
+            {planningDone && !live.winner && net.role === 'client' && !(live as NetGameState).netPending && (
               <p className="hint">Waiting for the host to run Execution…</p>
             )}
-            {game.phase === 'execution' && net.role !== 'client' && !execSession && (
+            {live.phase === 'execution' && net.role !== 'client' && !execSession && (
               <button className="primary" onClick={doRegroup}>Run Regroup ▶</button>
             )}
-            {game.phase === 'execution' && net.role === 'client' && !(game as NetGameState).netPending && (
+            {live.phase === 'execution' && net.role === 'client' && !(live as NetGameState).netPending && (
               <p className="hint">Waiting for the host to run Regroup…</p>
             )}
           </div>
           {(() => {
             // The decision waiting right now: the host's own live session, or (client) the one
-            // the host broadcast. Only the seat's own controller gets the panel; others wait.
-            const pend: PendingChoice | undefined = net.role === 'client'
-              ? (game as NetGameState).netPending
-              : execSession?.pendingChoice;
+            // the host broadcast. Only the seat's own controller gets the (modal) window; the
+            // others see who is deciding and can only observe until it is answered.
             if (!pend) return null;
             if (!mySeats.includes(pend.seat)) {
-              return <p className="hint">Waiting for {pend.seat} to decide…</p>;
+              const who = CATALOG.factions[pend.seat]?.leader ?? pend.seat;
+              return (
+                <p className="hint decision-status" role="status">
+                  <span className="decision-status__spinner" aria-hidden="true" />
+                  Waiting for {pend.seat} to decide… <small>({who}, {isAiSeat(pend.seat) ? 'AI' : 'player'})</small>
+                </p>
+              );
             }
-            if (awaitingHost) return <p className="hint net-awaiting">Sent — waiting for the host…</p>;
             const onAnswer = net.role === 'client'
               ? (answer: unknown) => sendDecision({ t: 'answerChoice', seat: pend.seat, kind: pend.kind, answer })
               : answerExecution;
             return isCombatChoice(pend)
               ? <CombatWindow key={pend.kind === 'combatPairing' ? 'pairing' : 'battle'}
-                  choice={pend} viewers={[pend.seat]} onAnswer={onAnswer} />
-              : <ExecutionDecisionPanel choice={pend} onAnswer={onAnswer} />;
+                  choice={pend} viewers={[pend.seat]} onAnswer={onAnswer} fmt={fmt} locked={awaitingHost} />
+              : <DecisionDialog key={decisionKey(pend)} choice={pend} game={live} fmt={fmt} locked={awaitingHost} onAnswer={onAnswer} />;
           })()}
           {(() => {
-            const latest = execSession?.working.lastBattle ?? game.lastBattle;
+            const latest = execSession?.working.lastBattle ?? live.lastBattle;
             const combatPending = !!execSession?.pendingChoice && isCombatChoice(execSession.pendingChoice);
             if (!latest || combatPending) return null;
             return (
               <>
                 <button className="ghost" onClick={() => setReviewBattle((v) => !v)}>
-                  ⚔ {reviewBattle ? 'Hide' : 'Review'} last battle ({latest.attacker} vs {latest.defender}, {latest.planetId})
+                  ⚔ {reviewBattle ? 'Hide' : 'Review'} last battle ({latest.attacker} vs {latest.defender}, {fmt(latest.planetId)})
                 </button>
                 {reviewBattle && (
-                  <CombatWindow battle={latest} viewers={mySeats} onClose={() => setReviewBattle(false)} />
+                  <CombatWindow battle={latest} viewers={mySeats} fmt={fmt} onClose={() => setReviewBattle(false)} />
                 )}
               </>
             );
@@ -782,21 +880,22 @@ export default function App() {
             </Collapsible>
           )}
           <BoardPanel
-            game={game}
-            factions={game.factions}
+            game={live}
+            factions={live.factions}
             legal={!busy && humanTurn && upSeat ? humanLegal : undefined}
             onAct={!busy && humanTurn && upSeat ? (a) => { humanAct(upSeat, a); setPendingActionKind(null); } : undefined}
             pendingActionKind={pendingActionKind}
             onPendingActionConsumed={() => setPendingActionKind(null)}
+            focusPlanet={pendPlanet}
           />
         </section>
 
         <aside className="log-column">
           <Collapsible
-            id="log" icon="📜" label="Log" summary={game.log.at(-1)?.msg ?? 'no events yet'}
+            id="log" icon="📜" label="Log" summary={live.log.at(-1)?.msg ?? 'no events yet'}
             open={isPanelOpen('log')} onToggle={togglePanel} dir="col"
           >
-            <LogPanel game={game} />
+            <LogPanel game={live} />
           </Collapsible>
           <Collapsible
             id="background" icon="🌌" label="Background" summary="galaxy map image"
@@ -808,4 +907,13 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+// Client rejoin info (game code + name) for this tab: survives a reload, not a new tab.
+const REJOIN_KEY = 'sctbg-rejoin';
+function readRejoin(): { code: string; name: string } | null {
+  try { const v = sessionStorage.getItem(REJOIN_KEY); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+function writeRejoin(v: { code: string; name: string } | null) {
+  try { if (v) sessionStorage.setItem(REJOIN_KEY, JSON.stringify(v)); else sessionStorage.removeItem(REJOIN_KEY); } catch { /* storage unavailable */ }
 }

@@ -566,3 +566,38 @@ button.ghost.tiny { padding: 0.1rem 0.3rem; font-size: 0.75rem; }
 .cw-pairing__row { display: flex; gap: 0.5rem; align-items: center; }
 .cw-minipill { position: fixed; bottom: 1rem; right: 1rem; z-index: 900; background: #2a1d08; border: 2px solid #e8a33d; font-weight: 600; }
 button.danger { border-color: var(--danger); }
+.net-reconnecting { position: sticky; top: 0; z-index: 50; margin: 0; padding: 0.5rem 1rem; background: #7a3b00; color: #fff; text-align: center; font-weight: 600; }
+
+/* ---- Decision window (DecisionDialog): every non-combat human decision is modal ---- */
+.dlg-backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 3vh 2vw;
+  background: radial-gradient(ellipse at center, rgba(4, 6, 10, 0.45), rgba(4, 6, 10, 0.78)); backdrop-filter: blur(1.5px); }
+.dlg-window { width: min(680px, 96vw); max-height: 88vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #172033, var(--panel) 120px);
+  border: 2px solid #e8a33d; border-radius: 12px; box-shadow: 0 18px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04) inset; animation: dlg-pop 0.12s ease-out; }
+.dlg-header { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem 0.5rem; border-bottom: 1px solid var(--border); }
+.dlg-portrait { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid currentColor; }
+.dlg-titles { display: flex; flex-direction: column; line-height: 1.25; }
+.dlg-kind { font-weight: 700; font-size: 1.08rem; letter-spacing: 0.01em; }
+.dlg-who { font-size: 0.8rem; font-weight: 600; text-transform: capitalize; }
+.dlg-context { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; padding: 0.4rem 0.9rem; font-size: 0.8rem; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border); }
+.dlg-context span { white-space: nowrap; opacity: 0.9; }
+.dlg-body { padding: 0.7rem 0.9rem 0.9rem; overflow: auto; }
+.dlg-body .execution-decision { border: none; background: none; padding: 0; margin: 0; }
+.dlg-body .execution-decision h3 { font-size: 1rem; margin-bottom: 0.6rem; }
+.dlg-body .execution-decision h3::first-letter { text-transform: uppercase; }
+.dlg-body .execution-decision__options { gap: 0.45rem; }
+.dlg-body .execution-decision__options--column { align-items: stretch; }
+.dlg-body .execution-decision__options button { text-align: left; padding: 0.5rem 0.75rem; }
+.dlg-body button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dlg-pill { animation: dlg-pulse 1.6s ease-in-out infinite; }
+@keyframes dlg-pop { from { transform: translateY(8px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dlg-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 163, 61, 0.55); } 50% { box-shadow: 0 0 0 8px rgba(232, 163, 61, 0); } }
+
+/* The planet a pending decision is about. */
+.planet-card--focus .planet-sprite { box-shadow: 0 0 0 3px #e8a33d, 0 0 22px 4px rgba(232, 163, 61, 0.55); border-radius: 50%; animation: dlg-pulse 1.6s ease-in-out infinite; }
+
+/* Someone else is deciding: observe only. */
+.decision-status { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,0.03); }
+.decision-status small { opacity: 0.7; }
+.decision-status__spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); border-right-color: transparent; animation: dlg-spin 0.9s linear infinite; }
+@keyframes dlg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dlg-backdrop, .dlg-window, .dlg-pill, .planet-card--focus .planet-sprite, .decision-status__spinner { animation: none; } }

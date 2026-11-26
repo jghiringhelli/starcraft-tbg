@@ -5,10 +5,12 @@
 // a generator instead of silently applying a default heuristic for an interactive seat.
 import { useState } from 'react';
 import type { PendingChoice } from '../engine/index';
+import type { Fmt } from './labels';
 
-export default function ExecutionDecisionPanel({ choice, onAnswer }: {
+export default function ExecutionDecisionPanel({ choice, onAnswer, fmt = (s) => s ?? '' }: {
   choice: PendingChoice;
   onAnswer: (answer: unknown) => void;
+  fmt?: Fmt;
 }) {
   // Special Build order: the player decides which single purchase gets the 1-resource discount.
   const [useDiscount, setUseDiscount] = useState(false);
@@ -23,11 +25,11 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'mobilize':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: choose a Mobilize destination from {choice.planetId}</h3>
+          <h3>choose a Mobilize destination from {fmt(choice.planetId)}</h3>
           <div className="execution-decision__options">
             {choice.candidates.map((c) => (
               <button key={c.areaId} onClick={() => onAnswer(c.areaId)}>
-                {c.areaId} ({c.planetId}){c.enemyContact ? ` — battle vs ${c.enemyUnitCount} unit(s)` : ' — move in'}
+                {fmt(c.areaId)}{c.enemyContact ? ` — battle vs ${c.enemyUnitCount} unit(s)` : ' — move in'}
                 {c.hasOwnBase ? ' · your base' : ''}
               </button>
             ))}
@@ -41,14 +43,14 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
       const destroy = choice.options.find((o) => o.id === 'destroy');
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: Mobilize on {choice.planetId} — {choice.movedCount} unit(s) moved{choice.battleAreaId ? ` · battle in ${choice.battleAreaId}` : ''}</h3>
+          <h3>Mobilize on {fmt(choice.planetId)} — {choice.movedCount} unit(s) moved{choice.battleAreaId ? ` · battle in ${fmt(choice.battleAreaId)}` : ''}</h3>
           <p className="hint">Move units one at a time from any area of this planet (or transport them from a linked planet) into areas of this planet. Only one enemy area may be attacked.</p>
           {[...byOrigin].map(([from, opts]) => (
             <div key={from}>
-              <strong>From {from}</strong>
+              <strong>From {fmt(from)}</strong>
               <div className="execution-decision__options execution-decision__options--column">
                 {opts.map((o) => (
-                  <button key={o.id} className={o.battle ? 'danger' : undefined} onClick={() => onAnswer(o.id)}>{o.label}</button>
+                  <button key={o.id} className={o.battle ? 'danger' : undefined} onClick={() => onAnswer(o.id)}>{fmt(o.label)}</button>
                 ))}
               </div>
             </div>
@@ -61,14 +63,14 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'buildUnit':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: Build on {choice.planetId} — units {choice.unitsBuilt}/{choice.unitLimit}</h3>
+          <h3>Build on {fmt(choice.planetId)} — units {choice.unitsBuilt}/{choice.unitLimit}</h3>
           <p className="hint">Build workers, transports and units in any order; press Done to go on to buildings/modules.</p>
           {discountToggle}
           <div className="execution-decision__options execution-decision__options--column">
             {choice.candidates.map((c) => (
               <button key={c.id} className={c.kind === 'done' ? 'secondary' : c.kind === 'destroy' ? 'danger' : undefined}
                 onClick={() => c.kind === 'done' || c.kind === 'destroy' ? onAnswer(c.id) : withDiscount(c.id, !!c.discountable)}>
-                {c.label}{c.kind !== 'done' && c.kind !== 'destroy' ? ` (${c.minerals}m/${c.gas}g)` : ''}
+                {fmt(c.label)}{c.kind !== 'done' && c.kind !== 'destroy' ? ` (${c.minerals}m/${c.gas}g)` : ''}
               </button>
             ))}
           </div>
@@ -77,11 +79,11 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'buildUpgrade':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: purchase a {choice.category} ({choice.planetId})?</h3>
+          <h3>purchase a {choice.category} ({fmt(choice.planetId)})?</h3>
           {discountToggle}
           <div className="execution-decision__options execution-decision__options--column">
             {choice.candidates.map((c) => (
-              <button key={c.id} onClick={() => withDiscount(c.id)}>{c.label} ({c.minerals}m/{c.gas}g)</button>
+              <button key={c.id} onClick={() => withDiscount(c.id)}>{fmt(c.label)} ({c.minerals}m/{c.gas}g)</button>
             ))}
             <button className="secondary" onClick={() => onAnswer(undefined)}>No {choice.category}</button>
           </div>
@@ -90,11 +92,11 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'buildBase':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: build a new base on {choice.planetId}?</h3>
+          <h3>build a new base on {fmt(choice.planetId)}?</h3>
           {discountToggle}
           <div className="execution-decision__options">
             {choice.candidates.map((c) => (
-              <button key={c.areaId} onClick={() => withDiscount(c.areaId)}>{c.areaId} — {c.yields} {c.amount}</button>
+              <button key={c.areaId} onClick={() => withDiscount(c.areaId)}>{fmt(c.areaId)}</button>
             ))}
             <button className="secondary" onClick={() => onAnswer(undefined)}>No new base</button>
           </div>
@@ -103,11 +105,11 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'option':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: {choice.prompt}</h3>
+          <h3>{fmt(choice.prompt)}</h3>
           <div className="execution-decision__options execution-decision__options--column">
             {choice.options.map((o) => (
               <button key={o.id} className={o.id === 'skip' || o.id === 'no' ? 'secondary' : undefined} onClick={() => onAnswer(o.id)}>
-                {o.label}
+                {fmt(o.label)}
               </button>
             ))}
           </div>
@@ -116,7 +118,7 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'research':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: choose a Technology to research on {choice.planetId}</h3>
+          <h3>choose a Technology to research on {fmt(choice.planetId)}</h3>
           <div className="execution-decision__options execution-decision__options--column">
             {choice.candidates.map((c) => (
               <button key={c.id} onClick={() => onAnswer(c.id)} title={c.effect}>
@@ -137,7 +139,7 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
       const reversed = [...identity].reverse();
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: pair front-line units for this battle</h3>
+          <h3>pair front-line units for this battle</h3>
           <p className="hint">Attackers: {choice.ctx.attFrontTypes.join(', ')} vs Defenders: {choice.ctx.defFrontTypes.join(', ')}</p>
           <div className="execution-decision__options">
             <button onClick={() => onAnswer(identity)}>Pair in order (1st vs 1st, 2nd vs 2nd, …)</button>
@@ -149,7 +151,7 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'combatSupport':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: assign {choice.unitType} to support which skirmish?</h3>
+          <h3>assign {choice.unitType} to support which skirmish?</h3>
           <div className="execution-decision__options">
             {choice.eligibleSkirmishIndices.map((i) => (
               <button key={i} onClick={() => onAnswer(i)}>Skirmish #{i + 1}</button>
@@ -160,7 +162,7 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'combat':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: play a Combat card for the {choice.unitType}</h3>
+          <h3>play a Combat card for the {choice.unitType}</h3>
           <div className="execution-decision__options">
             {choice.candidates.map((c) => (
               <button key={c.cardId} onClick={() => onAnswer(c.cardId)}>
@@ -173,7 +175,7 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'combatReinforcement':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: play a Reinforcement card for the {choice.unitType}?</h3>
+          <h3>play a Reinforcement card for the {choice.unitType}?</h3>
           <div className="execution-decision__options">
             {choice.candidates.map((c) => (
               <button key={c.cardId} onClick={() => onAnswer(c.cardId)}>
@@ -187,11 +189,11 @@ export default function ExecutionDecisionPanel({ choice, onAnswer }: {
     case 'retreatTarget':
       return (
         <div className="execution-decision">
-          <h3>{choice.seat}: choose a retreat destination ({choice.ctx.survivorCount} unit(s) from {choice.ctx.fromAreaId})</h3>
+          <h3>choose a retreat destination ({choice.ctx.survivorCount} unit(s) from {fmt(choice.ctx.fromAreaId)})</h3>
           <div className="execution-decision__options">
             {choice.candidates.map((c) => (
               <button key={c.areaId} onClick={() => onAnswer(c.areaId)}>
-                {c.areaId} ({c.planetId}) — room for {c.room}{c.isMobilizingArea ? ' · mobilizing area' : ''}
+                {fmt(c.areaId)} — room for {c.room}{c.isMobilizingArea ? ' · mobilizing area' : ''}
               </button>
             ))}
           </div>

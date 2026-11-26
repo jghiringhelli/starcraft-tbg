@@ -17,6 +17,10 @@
 - Clockwise from first player. On its turn a seat reveals the **top** order of one of its stacks and
   either **resolves** it or takes the **Event-card option** (draw one event instead). An **obstructed**
   seat (no visible top order) draws an event. A seat that has executed all 4 is skipped.
+- Implementation (`engine/game.ts::runExecutionSteps`): turns start at `firstPlayer` and go round
+  `turnOrder`; with several visible orders the seat chooses (`option` context `execute-order`); after
+  the reveal it is asked `event-card-option:<kind|star>:<planet>` (execute / draw an Event card); an
+  obstructed seat draws an Event card and play passes on. Covered by the "Execution:" unit tests.
 
 ## 2. The three orders
 

@@ -13,27 +13,28 @@
 - [x] Headless smoke: full game runs Planning→Execution→Regrouping to a winner, deterministically.
 - [x] `npm test` green (catalog integrity, determinism, invariants, batch termination).
 
-## M1 — Full base loop · ⏳ NEXT
+## M1 — Full base loop · ✅ DONE
 
 - [x] Real galaxy setup: planet drafting, area layouts from tile data, z-axis routes, forced routes (tile grid + orientation, `engine/galaxyGeometry.ts`).
-- [ ] Faithful economy: worker→resource-card assignments, capacities, force mining/depletion.
-- [ ] Build order: full sequence, buildings/modules, transports, unit build limits, area limits.
-- [ ] Mobilize: real movement + transports + the full combat solver ([`combat.md`](combat.md)).
-- [ ] Research: event + combat draws, technology purchase, deck reshuffle.
-- [ ] Execution: order stack obstruction, event-card option, `pendingChoice` decisions.
-- [ ] Combat card + technology deck data (`src/data/decks`) — owner-verified values.
-- [ ] Regroup: all 10 steps incl. resource-card loss/gain, event cards, hand-limit discard.
-- [ ] All victory paths (normal/special/endgame/elimination) with the Event-deck clock + Stages.
-- [ ] Invariants + per-rule sim assertions; competitive (non-tie) games.
+- [x] Faithful economy: worker→resource-card assignments, capacities, force mining/depletion.
+- [x] Build order: full sequence, buildings/modules, transports, unit build limits, area limits.
+- [x] Mobilize: real movement + transports + the full combat solver ([`combat.md`](combat.md)).
+- [x] Research: event + combat draws, technology purchase, deck reshuffle.
+- [x] Execution: order stack obstruction, event-card option, `pendingChoice` decisions.
+- [x] Combat card + technology deck data (`src/data/decks`) — owner-verified values.
+- [x] Regroup: all 10 steps incl. resource-card loss/gain, event cards, hand-limit discard.
+- [x] All victory paths (normal/special/endgame/elimination) with the Event-deck clock + Stages.
+- [x] Invariants + per-rule sim assertions; competitive (non-tie) games.
 
-## M2 — Brood War
+## M2 — Brood War · ✅ DONE
 
-- [ ] All BW units/keywords/decks; Leadership cards + stages + heroes; Defend order + Special Order
+- [x] All BW units/keywords/decks; Leadership cards + stages + heroes; Defend order + Special Order
       Pool; installations; strategic/large planets; optional rules; Survival + Scenario modes.
 
-## M3 — AI depth
+## M3 — AI depth · ✅ DONE (tuning continues)
 
-- [ ] Per-faction/leader agents beat `randomAgent` on seeded batches; scenario AI; balance telemetry.
+- [x] Per-faction/leader agents beat `randomAgent` on seeded batches (`sim/arena.ts`, see
+      [`ai.md`](ai.md) §5); the AI only chooses inside each decision's legal option set.
 
 ## M4 — UI & art
 
@@ -46,10 +47,18 @@
       This supersedes `src/assets/manifest.ts` (M0's source-agnostic slot generator) as the UI's
       actual art path; that file remains as a catalog-derived slot reference but the BYO
       loader + `art-manifest.json` is what the UI queries.
-- [ ] UI refinement (layout polish, combat/skirmish views, order-stack visibility, card hands) —
-      deferred to the end, once M1 fills in the faithful rules those views need to represent.
+- [x] UI refinement: combat window, modal decision window for every other decision (game locked
+      until answered, minimize to observe, decision planet ringed on the map), live session state
+      on screen, readable planet/area names.
 - [ ] Wire remaining art buckets found in the module (strategy/technology/combat cards, order
       tokens, module tokens) into UI surfaces once M1/M2 model those systems.
+
+## M5 — Online
+
+- [x] Host/join over PeerJS, lobby seat claims, every human decides from their own browser.
+- [x] Heartbeat, AI takeover of dropped seats, auto-reconnect / reload / new-tab rejoin
+      ([`multiplayer.md`](multiplayer.md)).
+- [ ] Host migration (a host drop still ends the game).
 
 ## Verification commands
 
@@ -57,4 +66,6 @@
 npm run typecheck   # tsc, no emit
 npm test            # M0 acceptance smoke
 npm run sim base 50 # batch telemetry (base | base+bw)
+npx tsx sim/arena.ts 100 random base+bw   # leader AI win rate vs a baseline
+npm run test:usability / test:multiplayer / test:reconnect / test:fullgame   # real-browser E2E (dev server :5175)
 ```

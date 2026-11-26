@@ -13,7 +13,7 @@ const COMBAT_CARDS = LEGACY_TEST_CARDS;
 import { EVENT_CARDS } from '../src/data/decks/eventCards';
 import {
   legalPlanningActions, placeOrder, runExecution, runRegroup, beginExecution, resumeExecution, beginRegroup, moduleCandidates, buildingCandidates,
-  nextPlanningSeat, specialCapacityFor, countPlacedOrders, beginPlaceOrder, beginLeadershipSetup,
+  nextPlanningSeat, specialCapacityFor, countPlacedOrders, beginPlaceOrder, beginLeadershipSetup, AI_TAKEOVER,
 } from '../src/engine/game';
 import { clone } from '../src/engine/state';
 import { DRAW_FROM_DECK, cardFace, cardIcons, cardMatchesUnit, cardMatchesOccupant } from '../src/engine/cardFace';
@@ -2526,6 +2526,20 @@ check('4-player Team Play seating interleaves teams (T,T\',T,T\')', JSON.stringi
   const repelled = expected.planets[planetId1]!.areas[targetId1]!.occupants.some((o) => o.faction === 'tassadar');
   check('scenario baseline: defender repels the attack (front-line zealot survives)', repelled);
 
+  // 66a'. Online drop: raynor's player disconnects at his first pending decision. The pending
+  // decision is handed to the AI (AI_TAKEOVER) and, with the live predicate now false, no later
+  // decision pauses for raynor — the phase ends exactly as if raynor had been an AI seat all along.
+  {
+    const { g2: drop } = makeScenario(501);
+    let online = true;
+    let sess = beginExecution(drop, undefined, (seat) => seat === 'raynor' && online);
+    const pausedFirst = !sess.done;
+    let loops = 0;
+    while (!sess.done && loops++ < 50) { online = false; sess = resumeExecution(sess, AI_TAKEOVER); }
+    check('a dropped player\'s pending decision is taken by the AI and the phase ends as for an AI seat',
+      pausedFirst && loops === 1 && JSON.stringify(sess.state!.planets) === JSON.stringify(expected.planets));
+  }
+
   // 66b. Interactive path: raynor is the only interactive seat, no synchronous hooks at all —
   // several of raynor's decision points (mobilize/combatPairing/combatSupport/combat/
   // combatReinforcement/retreatTarget) must genuinely pause, not silently use the default.
@@ -3131,7 +3145,7 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
   };
   {
     const { g2, baseArea, freeArea } = mk(false);
-    const session = beginExecution(g2, undefined, ['raynor']);
+    const session = pastEventOption(beginExecution(g2, undefined, ['raynor']));
     const c = session.pendingChoice;
     const opts = c?.kind === 'mobilizeMove' ? c.options : [];
     check('Air Support: Limited Orbital Defense blocks transporting into the enemy base area', !opts.some((o) => o.toAreaId === baseArea.id));
@@ -3139,7 +3153,7 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
   }
   {
     const { g2, baseArea, routeId } = mk(true);
-    let session = beginExecution(g2, undefined, ['raynor']);
+    let session = pastEventOption(beginExecution(g2, undefined, ['raynor']));
     const c = session.pendingChoice;
     const evade = c?.kind === 'mobilizeMove' ? c.options.find((o) => o.toAreaId === baseArea.id && o.evadesOrbitalDefense) : undefined;
     check('Offensive module: transporting into the protected base area is offered (evading Orbital Defense)', !!evade);
@@ -4272,7 +4286,7 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
       const g2 = placeOrder(g, 'raynor', { type: 'placeOrder', planet: planet.id, kind: 'mobilize', special: false });
       const session = beginExecution(g2, { mobilize: { raynor: () => target.id }, combatPairing: { raynor: () => [0] }, combatReinforcement: { raynor: () => undefined, tassadar: () => undefined },
         combatAbility: { raynor: (_s: string, ab: string) => ab === 'start-of-battle' ? (recon ? 'advanced-reconnaissance' : 'none') : 'none' } } as never, ['raynor']);
-      const c = session.pendingChoice;
+      const c = pastEventOption(session).pendingChoice;
       return c?.kind === 'combat' ? c.battle?.skirmishes[0]?.defCards : 'no-pause';
     }
     const plain = firstPause(9916, false); const rec = firstPause(9917, true);
@@ -4325,5 +4339,44 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
   }
 }
 
+// Execution phase order (StarCraft_rules.pdf.txt p.13-14): the first player starts, a player
+// chooses among his visible orders, may take the Event Card Option, and an obstructed player
+// draws an Event card.
+{
+  const g = newGame('base', ['raynor', 'tassadar'], 9731);
+  for (const pl of Object.values(g.planets)) pl.orderStack = [];
+  const [p1, p2] = Object.values(g.planets);
+  const r = (faction: FactionId) => ({ faction, kind: 'research' as const, special: false });
+  p1!.orderStack = [r('raynor'), r('tassadar')];
+  p2!.orderStack = [r('raynor')];
+  g.firstPlayer = 'tassadar';
+  const held0 = { raynor: g.factions.raynor!.eventCardsHeld.length, tassadar: g.factions.tassadar!.eventCardsHeld.length };
+  const seq: string[] = []; const pickOpts: string[][] = [];
+  const hook = (seat: string, ctx: string, opts: { id: string }[]) => {
+    if (ctx === 'execute-order') { pickOpts.push(opts.map((o) => o.id)); return p2!.id; }
+    if (ctx.startsWith('event-card-option')) { const pid = ctx.split(':')[2]!; seq.push(`${seat}@${pid}`); return seat === 'raynor' && pid === p2!.id ? 'event' : 'execute'; }
+    return undefined;
+  };
+  const out = runExecution(g, { option: { raynor: hook, tassadar: hook } } as never);
+  const obstructed = out.log.filter((e) => e.seat === 'tassadar' && /obstructed/.test(e.msg)).length;
+  check('Execution: the first player is obstructed first and draws an Event card (twice here)', obstructed === 2
+    && out.factions.tassadar!.eventCardsHeld.length === held0.tassadar + 2);
+  check('Execution: the player chooses which visible order to execute', pickOpts.length === 1 && pickOpts[0]!.length === 2 && seq[0] === `raynor@${p2!.id}`);
+  check('Execution: Event Card Option draws an Event card instead of executing', out.factions.raynor!.eventCardsHeld.length === held0.raynor + 1);
+  check('Execution: orders resolve in turn order until all stacks are empty', seq.join(',') === [`raynor@${p2!.id}`, `raynor@${p1!.id}`, `tassadar@${p1!.id}`].join(',')
+    && Object.values(out.planets).every((pl) => pl.orderStack.length === 0));
+}
+
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
+
+
+// Interactive execution first offers the Event Card Option after an order is revealed (p.14);
+// tests that target a later choice answer it with "execute".
+function pastEventOption<S extends { done: boolean; pendingChoice?: { kind: string; context?: string } }>(session: S): S {
+  let s = session;
+  while (!s.done && s.pendingChoice?.kind === 'option' && String(s.pendingChoice.context ?? '').startsWith('event-card-option')) {
+    s = resumeExecution(s as never, 'execute') as unknown as S;
+  }
+  return s;
+}

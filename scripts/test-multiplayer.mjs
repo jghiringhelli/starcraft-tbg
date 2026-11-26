@@ -14,6 +14,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Driver } from './test-usability.mjs';
 import { Checks, INIT_SCRIPT, snapshot, signature, waitForChange, chipOrderCount } from './usability/helpers.mjs';
 
@@ -38,7 +39,7 @@ async function safe(who, fn) {
 }
 const isNoise = (t) => /\[vite\]|\[hmr\]|hot update|Download the React DevTools|net::ERR_ABORTED.*@vite/i.test(t);
 
-async function openPlayer(browser, label, errors) {
+export async function openPlayer(browser, label, errors) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   await ctx.addInitScript(INIT_SCRIPT);
   const page = await ctx.newPage();
@@ -52,7 +53,7 @@ async function openPlayer(browser, label, errors) {
   return { ctx, page };
 }
 
-async function hostSetup(d, mode) {
+export async function hostSetup(d, mode) {
   const { page, c } = d;
   await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Host online game/ }).click();
@@ -71,7 +72,7 @@ async function hostSetup(d, mode) {
   return code;
 }
 
-async function clientJoin(d, code) {
+export async function clientJoin(d, code) {
   const { page, c } = d;
   await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Join online game/ }).click();
@@ -108,6 +109,86 @@ async function main() {
   process.exit(failed === 0 ? 0 : 1);
 }
 
+/** Host + client from the main menu to the play screen: host setup, join, lobby claim (and the
+ * BW Stage I pick), Galaxy setup with both humans placing. Throws if the client cannot connect. */
+export async function startOnlineGame({ H, C, host, client, c, mode, shot }) {
+  const code = await hostSetup(host, mode);
+  if (!code || !(await clientJoin(client, code))) throw new Error('could not connect');
+  const hostSees = await H.page.locator('.net-panel--waiting', { hasText: '1 connected' }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  c.record('Host: lobby banner counts the remote player ("1 connected")', hostSees);
+
+  await H.page.getByRole('button', { name: 'Start Game' }).click();
+
+  // Online lobby: both browsers see it; the client claims Tassadar (and, in BW, picks its own
+  // Stage I Leadership card) before any setup decision is made.
+  const lobbyBoth = await Promise.all([H.page, C.page].map((p) => p.locator('.online-lobby').waitFor({ timeout: 15_000 }).then(() => true, () => false)));
+  c.record('Lobby: shown to host and client after Start Game', lobbyBoth.every(Boolean), `host=${lobbyBoth[0]} client=${lobbyBoth[1]}`);
+  const row = C.page.locator('.net-seat-row', { hasText: 'Tassadar' });
+  await row.getByRole('button', { name: 'claim' }).click();
+  const claimed = await row.getByRole('button', { name: 'release' }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  c.record('Client: claims the Tassadar seat in the lobby', claimed);
+  const hostRow = await H.page.locator('.net-seat-row', { hasText: 'Tassadar' }).locator('.net-seat-who').textContent().catch(() => '');
+  c.record('Host: lobby roster shows Tassadar owned by the remote player', /Remote/.test(hostRow ?? ''), hostRow ?? '');
+  let stage1Pick = '';
+  if (mode === 'base+bw') {
+    const picker = C.page.locator('.stage1-picker', { hasText: 'Tassadar' });
+    const n = await picker.locator('input[type=radio]').count();
+    c.record('Client: lobby offers its own Stage I Leadership choice (BW)', n >= 2, `${n} cards`);
+    if (n >= 2) {
+      stage1Pick = ((await picker.locator('.radio-row').nth(n - 1).locator('strong').textContent()) ?? '').trim();
+      // Controlled by the host's lobby state: the radio turns on once the pick round-trips.
+      await picker.locator('input[type=radio]').nth(n - 1).click();
+      const synced = await C.page.waitForFunction((i) => document.querySelectorAll('.stage1-picker input[type=radio]')[i]?.checked, n - 1, { timeout: 5000 }).then(() => true, () => false);
+      c.record('Client: Stage I pick round-trips through the host', synced, stage1Pick);
+    }
+  } else {
+    c.record('Base mode: no Stage I Leadership choice in the lobby', (await C.page.locator('.stage1-picker').count()) === 0);
+  }
+  await shot('lobby');
+  await H.page.getByRole('button', { name: /Begin galaxy setup/ }).click();
+
+  // Setting Up the Galaxy: each browser places its own planets / base / z-axis route.
+  const galaxyBoth = await Promise.all([H.page, C.page].map((p) => p.locator('.app-header .subtitle', { hasText: 'Setting Up the Galaxy' }).waitFor({ timeout: 15_000 }).then(() => true, () => false)));
+  c.record('Galaxy setup shown on both browsers', galaxyBoth.every(Boolean));
+  {
+    const deadline = Date.now() + 120_000; let idle = 0;
+    while (Date.now() < deadline) {
+      if ((await H.page.$('.play-screen')) && (await C.page.$('.play-screen'))) break;
+      const sig = (await signature(H.page)) + '§' + (await signature(C.page));
+      const rc = await client.galaxyStep();
+      if (rc === 'acted' && client.stats.galaxyPlacements === 1) await shot('galaxy-client-placed');
+      const rh = await host.galaxyStep();
+      if (rc === 'fail' || rh === 'fail') break;
+      if (rc !== 'acted' && rh !== 'acted') {
+        idle++;
+        if (idle > 40) { c.record('Galaxy setup progresses with two humans', false, `stuck: host "${host.g?.h3}" client "${client.g?.h3}"`); await shot('galaxy-stuck'); break; }
+      } else idle = 0;
+      await Promise.race([waitForChange(H.page, sig.split('§')[0], 1500), waitForChange(C.page, sig.split('§')[1], 1500)]);
+    }
+    const cg = client.galaxyState();
+    c.record('Client: placed its own planets in the galaxy setup (2 rounds)', client.stats.galaxyPlacements >= 2, `${client.stats.galaxyPlacements}`);
+    c.record('Client: placed its own base', cg.basePlaced);
+    // p.9 step 5: with no two free slots the route legally returns to the box (or a Glimpse placed it).
+    const zBy = cg.zaxisPlaced ? 'clicked' : await client.page.evaluate((seat) => {
+      const msgs = (window.__sctbg?.game?.log ?? []).map((e) => e.msg);
+      if (msgs.some((m) => m.includes(`for ${seat} places a z-axis route`))) return 'glimpse';
+      if (msgs.some((m) => m.includes(`${seat}'s z-axis route returns to the box`))) return 'returned';
+      return null;
+    }, client.human).catch(() => null);
+    c.record('Client: placed its own z-axis route (or it legally returned to the box)', !!zBy, `${zBy}`);
+    c.record('Host: placed its own planets in the galaxy setup', host.stats.galaxyPlacements >= 2, `${host.stats.galaxyPlacements}`);
+  }
+  const clientPlay = await C.page.waitForSelector('.play-screen', { timeout: 20_000 }).then(() => true, () => false);
+  c.record('Client: receives the started game (play screen)', clientPlay);
+  const star = await C.page.locator('.faction-panel.is-human').count();
+  c.record('Client: its own faction panel is marked as yours (hand visible)', star === 1);
+  if (stage1Pick) {
+    const logTxt = (await C.page.locator('.log-column').textContent()) ?? '';
+    c.record('BW: the client\'s own Stage I Leadership pick is applied', logTxt.includes(stage1Pick), stage1Pick);
+  }
+  return { stage1Pick, code };
+}
+
 async function runMode(browser, mode) {
   console.log(`\n🎮 Mode: ${mode}`);
   const t0 = Date.now();
@@ -124,80 +205,7 @@ async function runMode(browser, mode) {
   host.c = client.c = c;
   const shot = async (name) => { await host.shot(name); await client.shot(name); };
   try {
-    const code = await hostSetup(host, mode);
-    if (!code || !(await clientJoin(client, code))) throw new Error('could not connect');
-    const hostSees = await H.page.locator('.net-panel--waiting', { hasText: '1 connected' }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
-    c.record('Host: lobby banner counts the remote player ("1 connected")', hostSees);
-
-    await H.page.getByRole('button', { name: 'Start Game' }).click();
-
-    // Online lobby: both browsers see it; the client claims Tassadar (and, in BW, picks its own
-    // Stage I Leadership card) before any setup decision is made.
-    const lobbyBoth = await Promise.all([H.page, C.page].map((p) => p.locator('.online-lobby').waitFor({ timeout: 15_000 }).then(() => true, () => false)));
-    c.record('Lobby: shown to host and client after Start Game', lobbyBoth.every(Boolean), `host=${lobbyBoth[0]} client=${lobbyBoth[1]}`);
-    const row = C.page.locator('.net-seat-row', { hasText: 'Tassadar' });
-    await row.getByRole('button', { name: 'claim' }).click();
-    const claimed = await row.getByRole('button', { name: 'release' }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
-    c.record('Client: claims the Tassadar seat in the lobby', claimed);
-    const hostRow = await H.page.locator('.net-seat-row', { hasText: 'Tassadar' }).locator('.net-seat-who').textContent().catch(() => '');
-    c.record('Host: lobby roster shows Tassadar owned by the remote player', /Remote/.test(hostRow ?? ''), hostRow ?? '');
-    let stage1Pick = '';
-    if (mode === 'base+bw') {
-      const picker = C.page.locator('.stage1-picker', { hasText: 'Tassadar' });
-      const n = await picker.locator('input[type=radio]').count();
-      c.record('Client: lobby offers its own Stage I Leadership choice (BW)', n >= 2, `${n} cards`);
-      if (n >= 2) {
-        stage1Pick = ((await picker.locator('.radio-row').nth(n - 1).locator('strong').textContent()) ?? '').trim();
-        // Controlled by the host's lobby state: the radio turns on once the pick round-trips.
-        await picker.locator('input[type=radio]').nth(n - 1).click();
-        const synced = await C.page.waitForFunction((i) => document.querySelectorAll('.stage1-picker input[type=radio]')[i]?.checked, n - 1, { timeout: 5000 }).then(() => true, () => false);
-        c.record('Client: Stage I pick round-trips through the host', synced, stage1Pick);
-      }
-    } else {
-      c.record('Base mode: no Stage I Leadership choice in the lobby', (await C.page.locator('.stage1-picker').count()) === 0);
-    }
-    await shot('lobby');
-    await H.page.getByRole('button', { name: /Begin galaxy setup/ }).click();
-
-    // Setting Up the Galaxy: each browser places its own planets / base / z-axis route.
-    const galaxyBoth = await Promise.all([H.page, C.page].map((p) => p.locator('.app-header .subtitle', { hasText: 'Setting Up the Galaxy' }).waitFor({ timeout: 15_000 }).then(() => true, () => false)));
-    c.record('Galaxy setup shown on both browsers', galaxyBoth.every(Boolean));
-    {
-      const deadline = Date.now() + 120_000; let idle = 0;
-      while (Date.now() < deadline) {
-        if ((await H.page.$('.play-screen')) && (await C.page.$('.play-screen'))) break;
-        const sig = (await signature(H.page)) + '§' + (await signature(C.page));
-        const rc = await client.galaxyStep();
-        if (rc === 'acted' && client.stats.galaxyPlacements === 1) await shot('galaxy-client-placed');
-        const rh = await host.galaxyStep();
-        if (rc === 'fail' || rh === 'fail') break;
-        if (rc !== 'acted' && rh !== 'acted') {
-          idle++;
-          if (idle > 40) { c.record('Galaxy setup progresses with two humans', false, `stuck: host "${host.g?.h3}" client "${client.g?.h3}"`); await shot('galaxy-stuck'); break; }
-        } else idle = 0;
-        await Promise.race([waitForChange(H.page, sig.split('§')[0], 1500), waitForChange(C.page, sig.split('§')[1], 1500)]);
-      }
-      const cg = client.galaxyState();
-      c.record('Client: placed its own planets in the galaxy setup (2 rounds)', client.stats.galaxyPlacements >= 2, `${client.stats.galaxyPlacements}`);
-      c.record('Client: placed its own base', cg.basePlaced);
-      // p.9 step 5: with no two free slots the route legally returns to the box (or a Glimpse placed it).
-      const zBy = cg.zaxisPlaced ? 'clicked' : await client.page.evaluate((seat) => {
-        const msgs = (window.__sctbg?.game?.log ?? []).map((e) => e.msg);
-        if (msgs.some((m) => m.includes(`for ${seat} places a z-axis route`))) return 'glimpse';
-        if (msgs.some((m) => m.includes(`${seat}'s z-axis route returns to the box`))) return 'returned';
-        return null;
-      }, client.human).catch(() => null);
-      c.record('Client: placed its own z-axis route (or it legally returned to the box)', !!zBy, `${zBy}`);
-      c.record('Host: placed its own planets in the galaxy setup', host.stats.galaxyPlacements >= 2, `${host.stats.galaxyPlacements}`);
-    }
-    const clientPlay = await C.page.waitForSelector('.play-screen', { timeout: 20_000 }).then(() => true, () => false);
-    c.record('Client: receives the started game (play screen)', clientPlay);
-    const star = await C.page.locator('.faction-panel.is-human').count();
-    c.record('Client: its own faction panel is marked as yours (hand visible)', star === 1);
-    if (stage1Pick) {
-      const logTxt = (await C.page.locator('.log-column').textContent()) ?? '';
-      c.record('BW: the client\'s own Stage I Leadership pick is applied', logTxt.includes(stage1Pick), stage1Pick);
-    }
+    const { stage1Pick } = await startOnlineGame({ H, C, host, client, c, mode, shot });
     await shot('game-start');
 
     // Interleaved loop: each browser does what its human would do with what's on screen.
@@ -277,6 +285,7 @@ async function runMode(browser, mode) {
     await C.page.locator('.net-panel').getByRole('button', { name: 'Leave game' }).click();
     const menu = await C.page.getByRole('button', { name: /Join online game/ }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     c.record('Client: "Leave game" returns to the main menu', menu);
+    if (!menu) await client.shot('leave-failed').catch(() => {});
     const back = await H.page.waitForFunction(() => {
       const r = [...document.querySelectorAll('.net-seat-row')].find((x) => /Tassadar/.test(x.textContent ?? ''));
       return r && !/Remote/.test(r.querySelector('.net-seat-who')?.textContent ?? '');
@@ -293,4 +302,4 @@ async function runMode(browser, mode) {
   return { mode, c, seed: host.seed, ms: Date.now() - t0 };
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main().catch((e) => { console.error(e); process.exit(1); });

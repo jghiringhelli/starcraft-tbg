@@ -188,6 +188,8 @@ interface Props {
   // reports the click instead of opening the order picker.
   onSelectPlanet?: (planetId: string) => void;
   selectablePlanets?: Set<string>;
+  // The planet a pending decision is about (DecisionDialog / CombatWindow): ringed on the map.
+  focusPlanet?: string;
 }
 
 // Pan/zoom bounds, mirrored from games/meq's Board.tsx: z is relative to the "whole map fits
@@ -197,7 +199,7 @@ interface Props {
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 
-export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selectablePlanets, factions, pendingActionKind, onPendingActionConsumed }: Props) {
+export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selectablePlanets, factions, pendingActionKind, onPendingActionConsumed, focusPlanet }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef(new Map<string, HTMLDivElement>());
@@ -526,7 +528,7 @@ export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selecta
           } : undefined;
           return (
             <div
-              className={`planet-card planet-card--positioned ${clickable ? 'planet-card--clickable' : ''} ${isOpen ? 'planet-card--selected' : ''} ${!layoutLocked ? 'planet-card--draggable' : ''} ${isTargetable ? 'planet-card--targetable' : ''}`}
+              className={`planet-card planet-card--positioned ${clickable ? 'planet-card--clickable' : ''} ${isOpen ? 'planet-card--selected' : ''} ${!layoutLocked ? 'planet-card--draggable' : ''} ${isTargetable ? 'planet-card--targetable' : ''} ${focusPlanet === planet.id ? 'planet-card--focus' : ''}`}
               key={planet.id}
               style={{ left, top, width: CARD_W, transform: 'translate(-50%, -50%)' }}
               ref={(el) => { if (el) cardRefs.current.set(planet.id, el); else cardRefs.current.delete(planet.id); }}

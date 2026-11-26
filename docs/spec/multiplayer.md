@@ -61,14 +61,31 @@ history); this also simplified solo play's own code (no more `queue`/`queueIndex
 
 ### Known scope boundaries (disclosed, not hidden)
 
-- No reconnect grace period yet: a network drop immediately releases the departed player's
-  seat(s) back to `open` (AI takes over) rather than reserving them for a few minutes like
-  `games/meq` does. A returning player must re-claim a seat from the lobby panel.
+- **Host drop ends the game**: the host is authoritative and holds the only live state; there is
+  no host migration. Clients see the reconnect banner and keep retrying until the host returns
+  with the same game (a host reload restarts the session).
 - `SeatView === GameState` today (M0 scope, `src/ai/types.ts`) — there is no hidden per-seat
   information in this port yet, so there is no "redact what a given peer can see" concern the
   net layer needs to enforce beyond seat ownership.
 - Team Play works over the network with zero extra plumbing: seats are seats regardless of team
   assignment, and each can independently be human or AI — see `docs/spec/team-play.md`.
+
+### Drops, reconnection and AI takeover
+
+- **Heartbeat** (`boardgame-kit/src/session.ts`): host and clients ping every 2 s; a peer silent
+  for 9 s is dropped (host: its connection closes → `onLeave`; client: the host link is marked
+  lost). A join attempt that does not reach the host within 12 s fails so it can be retried.
+- **A drop keeps the seat reserved**: the roster entry stays with the player (shown as
+  "disconnected — AI playing until they return"). Meanwhile the seat is played by its leader AI:
+  `humanLive`/`isAiSeat` are live predicates consulted at every decision, and a decision already
+  pending for that seat is answered with `AI_TAKEOVER` (the engine re-asks the AI hook within the
+  same legal option set).
+- **Client auto-reconnect**: the client shows a sticky "reconnecting… the AI plays your seat"
+  banner, locks its decision UI and re-joins every 3 s with the same stable player id; the host
+  gives the seat(s) back and resends the live state plus any pending decision.
+- **Reload** rejoins automatically (game code + name kept in `sessionStorage` for the tab). A **new
+  tab** joining with the same code is the same player (stable id in `localStorage`) and gets the
+  seat back. **Leave game** / **kick** release the seat for good (the AI keeps it).
 
 ## 2. Local save/load (`src/ui/persistence.ts`)
 
@@ -91,6 +108,12 @@ whenever an unfinished save is found on load; starting a new game (solo or hoste
   answers its own setup placements, places Planning orders, answers Execution decisions and combat
   from its own browser for 2 full rounds; asserts both screens show the same round/phase/board, no
   console errors, and that "Leave game" returns the seat to the AI.
+- `npm run test:reconnect` (`scripts/test-reconnect.mjs`, dev server on :5175): host + client in
+  real Chromium over the relay, both modes. Network cut simulated by pausing the client's JS
+  (CDP `Debugger.pause`, so no heartbeats): the host marks the seat disconnected, the AI plays it
+  for a full round and the host never waits on it; on resume the client shows the reconnect banner,
+  reconnects on its own, is resynced and plays its own decisions again; a reload rejoins; a closed
+  tab + new tab joining with the code gets the seat back.
 - `npm run test:fullgame` (`scripts/test-fullgame.mjs`, dev server on :5175): exhaustive QA that
   plays COMPLETE games (to a winner) using only UI clicks — every seat human-driven, no AI seats.
   Scenarios: local and online × {1v1 base, 1v1 base+bw, FFA 6 base, FFA 6 base+bw, teams 2v2 base,

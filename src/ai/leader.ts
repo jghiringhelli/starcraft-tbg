@@ -13,9 +13,11 @@
 // only re-ranks WHICH (planet, order kind) to choose, never grants illegal actions or hidden
 // information.
 import type { Agent, AgentFactory } from './types';
-import type { FactionId } from '../engine/types';
+import type { FactionId, GameState, OrderKind } from '../engine/types';
 import type { PlanningAction, MobilizeCandidate, CardPlayCandidate, SkirmishPairingContext, UnitBuildCandidate, RetreatContext, RetreatCandidate } from '../engine/game';
-import { factionHasBase, factionHasPresence, areasOf, controlsArea } from '../engine/board';
+import { factionHasBase, areasOf, controlsArea, isTeammate } from '../engine/board';
+import { orderValue, ownPlacedOrders, spendBudget, threatOn, moversFor } from './evaluate';
+import { chooseMobilizeMove, type MobilizeMemory } from './mobilize';
 import { specialCapacityFor, countPlacedOrders } from '../engine/game';
 import { nextRandom } from '../engine/rng';
 import { placementsOrAll } from './baseline';
@@ -177,34 +179,62 @@ function chooseSkirmishPairing(ctx: SkirmishPairingContext): number[] {
   return perm;
 }
 
+// BW Defend order (resolved during Planning; does not use up a turn or one of the 4 orders):
+// worth placing where the seat has something to protect within reach of enemy units.
+function defendScore(view: GameState, seat: FactionId, planetId: string): number {
+  const threat = threatOn(view, seat, planetId);
+  if (threat === 0) return 0.3;
+  return (factionHasBase(view, seat, planetId) ? 2 : 1) + Math.min(threat, 6) * 0.3;
+}
+
 export const makeLeaderAgent = (seedBase: number): AgentFactory => (seat: FactionId): Agent => {
   const profile = PROFILES[seat] ?? DEFAULT_PROFILE;
   let state = (seedBase ^ hash(seat)) >>> 0;
+  const mobilizeMemory: MobilizeMemory = { staged: new Map() };
   return {
     name: `leader:${seat}`,
     planOrder(view, s, all): PlanningAction {
       const legal = placementsOrAll(all);
+      const placed = ownPlacedOrders(view, s);
+      const budget = spendBudget(view, s);
+      const spenders = placed.filter((o) => o.kind !== 'mobilize').length;
+      const remainingSpecial = specialCapacityFor(view, s) - countPlacedOrders(view, s, true);
+      const opts = { aggression: profile.aggression };
       let best = legal[0]!;
       let bestScore = -Infinity;
       for (const action of legal) {
-        let score = profile.weight[action.kind] ?? 0;
-        if (action.kind === 'build' && !factionHasBase(view, s, action.planet) && factionHasPresence(view, s, action.planet)) {
-          score += profile.wantsNewBases;
-        }
-        if (action.kind === 'mobilize') {
-          const planet = view.planets[action.planet];
-          const contested = planet && areasOf(planet).some((a) => a.yields === 'conquest' && a.base !== s);
-          if (contested) score += profile.wantsConquestAreas;
-        }
-        if (action.special) {
-          // Special orders only grant their bonus capability while the faction's Special Order
-          // Pool still has room (modules + strategic areas controlled); once full, marking an
-          // order special just forfeits its normal effect for a consolation Event card draw
-          // (game.ts `resolveOrder`/`specialCapacityFor`). A skilled player would not routinely
-          // spend a scarce order slot on that gamble, so only favor `special` while it still
-          // buys real extra capability; otherwise treat it like the equivalent standard order.
-          const remaining = specialCapacityFor(view, s) - countPlacedOrders(view, s, true);
-          if (remaining > 0) score += 0.5;
+        let score: number;
+        if (action.type === 'skip') score = -1;
+        else if (action.kind === 'defend') score = defendScore(view, s, action.planet);
+        else {
+          const kinds: OrderKind[] = action.star ? ['build', 'mobilize', 'research'] : [action.kind];
+          let value = Math.max(...kinds.map((k) => {
+            let v = orderValue(view, s, k, action.planet, opts);
+            // Diminishing returns: a second order of the same kind on the same planet finds the
+            // units already moved / the resources already spent.
+            const same = placed.filter((o) => o.planet === action.planet && o.kind === k).length;
+            if (same > 0) v = (v > 0 ? v * (k === 'mobilize' ? 0.3 : k === 'build' ? 0.35 : 0.45) ** same : v) - 0.3 * same;
+            if (k !== 'mobilize' && spenders >= Math.max(1, budget / 2)) v -= 1;
+            if (v > 0) v *= 0.6 + 0.2 * (profile.weight[k] ?? 2);
+            if (v > 0 && k === 'build' && !factionHasBase(view, s, action.planet)) v += 0.5 * profile.wantsNewBases;
+            if (v > 0 && k === 'mobilize') {
+              const planet = view.planets[action.planet];
+              if (planet && areasOf(planet).some((a) => a.yields === 'conquest' && !controlsArea(a, s))) v += 0.5 * profile.wantsConquestAreas;
+            }
+            return v;
+          }));
+          if (action.star) value += 0.3;
+          if (action.special) {
+            // Special orders only grant their bonus while the Special Order Pool has room (BW) /
+            // within the R&D-module placement cap (base); otherwise the order turns into the
+            // Event-card consolation (game.ts `resolveSpecialOrderGate`).
+            value += remainingSpecial > 0 ? 0.5 : -0.6;
+          }
+          // Covering an opponent's order delays it (p.13 "Obstructed Orders" strategy note);
+          // stack ownership is public, the covered order's kind is not.
+          const top = view.planets[action.planet]?.orderStack[0];
+          if (top && top.faction !== s && !isTeammate(view, s, top.faction)) value += 0.3;
+          score = value;
         }
         const r = nextRandom(state); state = r.state;
         score += r.value * 0.25; // small jitter to break ties / avoid fully deterministic play
@@ -212,11 +242,33 @@ export const makeLeaderAgent = (seedBase: number): AgentFactory => (seat: Factio
       }
       return best;
     },
+    chooseOption(view, s, context, options): string | undefined {
+      const opts = { aggression: profile.aggression };
+      if (context === 'execute-order') {
+        // Reveal the most useful visible order first; uncovering another own order is a bonus.
+        let pick: string | undefined; let bestScore = -Infinity;
+        for (const o of options) {
+          const stack = view.planets[o.id]?.orderStack ?? [];
+          const top = stack[0];
+          if (!top || top.faction !== s) continue;
+          const kinds: OrderKind[] = top.star ? ['build', 'mobilize', 'research'] : [top.kind];
+          const score = Math.max(...kinds.map((k) => orderValue(view, s, k, o.id, opts))) + (stack[1]?.faction === s ? 0.4 : 0);
+          if (score > bestScore) { bestScore = score; pick = o.id; }
+        }
+        return pick;
+      }
+      if (context.startsWith('event-card-option:')) {
+        // "it is often desirable to take an Event card instead of executing that order's abilities"
+        // (p.13 tip) — exactly when the revealed order would achieve nothing now.
+        const [, kind, planetId] = context.split(':');
+        const kinds: OrderKind[] = kind === 'star' ? ['build', 'mobilize', 'research'] : [kind as OrderKind];
+        const value = Math.max(...kinds.map((k) => orderValue(view, s, k, planetId!, opts)));
+        return value <= 0.15 ? 'event' : 'execute';
+      }
+      return undefined;
+    },
     chooseMobilizeTarget(view, s, planetId, candidates): string {
-      const planet = view.planets[planetId];
-      const ownMovers = planet
-        ? areasOf(planet).flatMap((a) => a.occupants).filter((o) => o.faction === s).length
-        : 0;
+      const ownMovers = moversFor(view, s, planetId);
       const controlFractionByPlanet = new Map<string, number>();
       for (const c of candidates) {
         if (controlFractionByPlanet.has(c.planetId)) continue;
@@ -232,6 +284,9 @@ export const makeLeaderAgent = (seedBase: number): AgentFactory => (seat: Factio
         if (score > bestScore) { bestScore = score; best = c; }
       }
       return best.areaId;
+    },
+    chooseMobilizeMove(view, s, planetId, ctx): string {
+      return chooseMobilizeMove(view, s, planetId, ctx, profile.aggression, mobilizeMemory);
     },
     chooseCombatCard(_view, _s, _unitType, candidates): string {
       return chooseCombatCard(profile, candidates);

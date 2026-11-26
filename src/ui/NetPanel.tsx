@@ -123,7 +123,7 @@ export function NetPanel({ net, seats, roster, onClaim, onKick, onLeave }: {
           const owned = c?.kind === 'human';
           const mine = owned && c.playerId === me;
           const offline = owned && c.connected === false;
-          const who = !c || c.kind === 'open' ? 'AI / open' : c.kind === 'ai' ? 'AI' : `${c.name}${offline ? ' (disconnected)' : ''}`;
+          const who = !c || c.kind === 'open' ? 'AI / open' : c.kind === 'ai' ? 'AI' : `${c.name}${offline ? ' (disconnected — AI playing until they return)' : ''}`;
           return (
             <div key={seat} className={`net-seat-row${offline ? ' net-seat-offline' : ''}`}>
               <span className="net-seat-name">{seatLabel(seat)}</span>

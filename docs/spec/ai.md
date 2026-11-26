@@ -210,3 +210,21 @@ inventing an information model the physical game doesn't support.
 M3 acceptance: each faction agent wins significantly more than `randomAgent` over a seeded batch from
 `sim/`, and never emits an illegal action (asserted by the engine). Telemetry (win rates, game length,
 CP curves) is produced by the headless harness, not the UI.
+
+## 5. Planner and measured results (`src/ai/evaluate.ts`, `src/ai/mobilize.ts`, `sim/arena.ts`)
+
+- `evaluate.ts` scores areas/planets from public state only: resource value (0.15 without an own
+  base nearby), peaceful conquest value (+3 for enemy-base-only areas), `keepBackIn` (defenders an
+  area needs vs. adjacent threats) and `spareMovers` (units free to leave). `mobilize.ts` picks the
+  mobilize target/movers from these; `leader.ts` places orders with a multiplicative repeat penalty.
+- The AI only ever returns an element of the option set the engine offers (decision hooks); the
+  engine re-validates every answer.
+- `npx tsx sim/arena.ts N random|greedy|leader base|base+bw [players]` — leader AI win rates (seeded):
+
+| Matchup | Win rate |
+|---|---|
+| vs random, base 2p | 91% |
+| vs random, BW 2p | 96% |
+| vs greedy, base 2p | 97% |
+| vs greedy, BW 2p | 96% |
+| vs random, BW 4p (parity 25%) | 70% |

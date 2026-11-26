@@ -255,8 +255,10 @@ function Decision({ choice, onAnswer }: { choice: PendingChoice; onAnswer: (a: u
 const COMBAT_KINDS = new Set(['combatPairing', 'combatSupport', 'combat', 'combatReinforcement', 'skirmishOrder', 'splashVictim', 'combatLoss', 'combatAbility']);
 export const isCombatChoice = (c: PendingChoice | null | undefined) => !!c && COMBAT_KINDS.has(c.kind);
 
-export default function CombatWindow({ choice, battle, viewers, onAnswer, onClose }: {
+export default function CombatWindow({ choice, battle, viewers, onAnswer, onClose, fmt = (s) => s ?? '', locked }: {
   choice?: PendingChoice;
+  fmt?: (s: string | undefined) => string;
+  locked?: boolean;              // online client: answer sent, waiting for the host
   battle?: BattleView;
   viewers: FactionId[];
   onAnswer?: (answer: unknown) => void;
@@ -266,9 +268,9 @@ export default function CombatWindow({ choice, battle, viewers, onAnswer, onClos
   const view = (choice && 'battle' in choice ? choice.battle : undefined) ?? battle;
   const pairCtx = choice?.kind === 'combatPairing' || choice?.kind === 'combatSupport' ? choice.ctx : undefined;
   const title = view
-    ? `⚔ ${view.attacker} attacks ${view.defender} — ${view.planetId} / ${view.areaId}`
+    ? `⚔ ${view.attacker} attacks ${view.defender} — ${fmt(view.areaId)}`
     : pairCtx?.attacker
-      ? `⚔ ${pairCtx.attacker} attacks ${pairCtx.defender} — ${pairCtx.planetId} / ${pairCtx.areaId}`
+      ? `⚔ ${pairCtx.attacker} attacks ${pairCtx.defender} — ${fmt(pairCtx.areaId)}`
       : '⚔ Battle';
   if (minimized) {
     return (
@@ -307,11 +309,12 @@ export default function CombatWindow({ choice, battle, viewers, onAnswer, onClos
             {view.skirmishes.map((sk, i) => (
               <SkirmishColumn key={i} sk={sk} index={i} battle={view} viewers={viewers}
                 highlight={highlightFor(i) ?? (orderPick?.remaining.includes(i) ? 'click to resolve' : undefined)}
-                onPick={orderPick?.remaining.includes(i) && onAnswer ? () => onAnswer(i) : undefined} />
+                onPick={orderPick?.remaining.includes(i) && onAnswer && !locked ? () => onAnswer(i) : undefined} />
             ))}
           </div>
         )}
-        {choice && onAnswer && <Decision choice={choice} onAnswer={onAnswer} />}
+        {choice && onAnswer && !locked && <Decision choice={choice} onAnswer={onAnswer} />}
+        {choice && locked && <p className="hint net-awaiting">Sent — waiting for the host…</p>}
       </div>
     </div>
   );

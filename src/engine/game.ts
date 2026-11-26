@@ -118,7 +118,13 @@ export interface SkirmishPairingContext {
   attSupportTypes?: string[]; defSupportTypes?: string[];
 }
 export interface ExecutionDecisions {
+  // Called once with the live state the Execution phase mutates, so decision hooks (AI agents)
+  // read the board as it is at each decision rather than as it was before the phase began.
+  bindState?: (working: GameState) => void;
   mobilize?: Partial<Record<FactionId, (seat: FactionId, planetId: string, candidates: MobilizeCandidate[]) => string>>;
+  // The full move-by-move Mobilize (the same `mobilizeMove` options an interactive seat gets):
+  // return one option id per call ('done' ends the movement). Takes precedence over `mobilize`.
+  mobilizeMove?: Partial<Record<FactionId, (seat: FactionId, planetId: string, ctx: { battleAreaId?: string; movedCount: number; options: MobilizeMoveOption[] }) => string>>;
   // Which combat card to play from hand for a given front-line unit in a skirmish (spec/combat.md
   // §3, "Playing Combat Cards"). `unitType` is the front-line unit this card will be played for;
   // `candidates` is every card currently in the seat's hand (own hand only — never the opponent's,
@@ -160,7 +166,7 @@ export interface ExecutionDecisions {
   // step 1. Append '+d' to apply a special Build order's one-resource discount to that purchase.
   buildUnit?: Partial<Record<FactionId, (seat: FactionId, planetId: string, candidates: UnitBuildCandidate[]) => string>>;
   // Build order step 2 (p.22 "Upgrading Bases"): which building / module to purchase (undefined = none).
-  buildUpgrade?: Partial<Record<FactionId, (seat: FactionId, category: 'building' | 'module', candidates: UpgradeCandidate[]) => string | undefined>>;
+  buildUpgrade?: Partial<Record<FactionId, (seat: FactionId, category: 'building' | 'module', candidates: UpgradeCandidate[], planetId: string) => string | undefined>>;
   // Build order step 3 (p.22 "Building Bases"): the area for the new base (undefined = none).
   buildBase?: Partial<Record<FactionId, (seat: FactionId, planetId: string, candidates: BaseCandidate[]) => string | undefined>>;
   // Which Technology to purchase for a Research order (StarCraft_rules.pdf.txt p.24): the
@@ -238,12 +244,25 @@ export type PendingChoice =
 // (the pre-existing default-heuristic behavior — no pause, no UI involvement). Only for an
 // `interactive` seat with no hook does this actually suspend the generator, yielding `choice` and
 // resuming with whatever the caller passes to `.next(answer)`.
+// Answer that hands an already-pending decision to the AI: its seat's human dropped out of an
+// online game, so the seat takes the decision exactly as an AI seat would (its default).
+export const AI_TAKEOVER = '__ai_takeover__';
+/** Which seats decide interactively: a fixed list, or a live predicate consulted at every
+ *  decision (online play: a seat whose player disconnects is played by the AI meanwhile, and
+ *  becomes interactive again when the player is back). */
+export type HumanSeats = readonly FactionId[] | ((seat: FactionId) => boolean);
+function humanPredicate(h: HumanSeats): (seat: FactionId) => boolean {
+  if (typeof h === 'function') return h;
+  const set = new Set(h);
+  return (seat) => set.has(seat);
+}
 function* choose<R>(
   interactive: boolean, hook: (() => R) | undefined, choice: PendingChoice, fallback: () => R,
 ): Generator<PendingChoice, R, unknown> {
   if (hook) return hook();
   if (!interactive) return fallback();
   const answer = yield choice;
+  if (answer === AI_TAKEOVER) return fallback();
   return answer as R;
 }
 
@@ -466,11 +485,11 @@ export function placeOrder(s: GameState, seat: FactionId, a: PlanningAction, dec
 // Interactive placement: a Defend order (BW) is resolved during the Planning Phase and asks for its
 // area, the optional pre-moves and nothing else; same session/resume protocol as beginExecution.
 export function beginPlaceOrder(
-  s: GameState, seat: FactionId, a: PlanningAction, decisions: Pick<RegroupDecisions, 'option'> | undefined, humanSeats: FactionId[],
+  s: GameState, seat: FactionId, a: PlanningAction, decisions: Pick<RegroupDecisions, 'option'> | undefined, humanSeats: HumanSeats,
 ): ExecutionSession {
-  const human = new Set(humanSeats);
+  const human = humanPredicate(humanSeats);
   const working = clone(s);
-  return driveSession(placeOrderSteps(working, seat, a, makeAsk(decisions, (x) => human.has(x))), working);
+  return driveSession(placeOrderSteps(working, seat, a, makeAsk(decisions, human)), working);
 }
 
 function* placeOrderSteps(next: GameState, seat: FactionId, a: PlanningAction, ask: Ask): Generator<PendingChoice, GameState, unknown> {
@@ -605,16 +624,49 @@ function* runExecutionSteps(
 ): Generator<PendingChoice, GameState, unknown> {
   const next = alreadyCloned ? s : clone(s);
   next.phase = 'execution';
+  decisions?.bindState?.(next);
   const ask = makeAsk(decisions, isInteractive);
   if (next.mode === 'base+bw') yield* khalaDevoteeStep(next, ask);
+  // StarCraft_rules.pdf.txt p.13-14 "The Execution Phase": players take turns "beginning with the
+  // first player and moving clockwise"; "the first player must choose one of his orders found at
+  // the top of an order stack (i.e., a visible order), reveal it, execute it"; "A player must
+  // execute an order on his turn, if possible". "Obstructed Orders": a player whose remaining
+  // orders are all covered "draws one Event card ... and play continues with the player on his
+  // left"; once all his orders are executed "his turn is simply skipped".
+  const seatsInOrder = rotateSeats(next.turnOrder, next.firstPlayer);
   let remaining = true;
   while (remaining) {
     remaining = false;
-    for (const seat of next.turnOrder) {
+    let executed = false;
+    for (const seat of seatsInOrder) {
       if (next.factions[seat]!.eliminated) continue;
-      const planet = Object.values(next.planets).find((p) => p.orderStack[0]?.faction === seat);
-      if (!planet) continue;
+      const stacks = Object.values(next.planets).filter((p) => p.orderStack.some((o) => o.faction === seat));
+      if (stacks.length === 0) continue;
+      remaining = true;
+      const visible = stacks.filter((p) => p.orderStack[0]!.faction === seat);
+      if (visible.length === 0) {
+        const drawn = next.eventDraw.shift();
+        if (drawn) next.factions[seat]!.eventCardsHeld.push(drawn);
+        log(next, { seat, msg: `obstructed — all remaining orders are covered; ${drawn ? 'draws an Event card' : 'the Event deck is empty'}` });
+        continue;
+      }
+      const pickId = visible.length === 1 ? visible[0]!.id : yield* ask(seat, 'execute-order', 'Choose which of your visible orders to reveal and execute',
+        visible.map((p) => ({ id: p.id, label: `${p.name}: your ${p.orderStack[0]!.star ? 'Star' : p.orderStack[0]!.special ? 'special ' + p.orderStack[0]!.kind : p.orderStack[0]!.kind} order` })),
+        visible[0]!.id);
+      const planet = visible.find((p) => p.id === pickId) ?? visible[0]!;
       const order = planet.orderStack.shift()!;
+      executed = true;
+      // "The Event Card Option": after revealing the chosen order, "he may choose to draw an Event
+      // card instead of executing the specific ability of that order".
+      const label = order.star ? 'Star' : `${order.special ? 'special ' : ''}${order.kind}`;
+      const eventOption = yield* ask(seat, `event-card-option:${order.star ? 'star' : order.kind}:${planet.id}`, `Your ${label} order on ${planet.name} is revealed: execute it, or draw an Event card instead?`,
+        [{ id: 'execute', label: `Execute the ${label} order` }, { id: 'event', label: 'Draw an Event card instead (Event Card Option)' }], 'execute');
+      if (eventOption === 'event') {
+        const drawn = next.eventDraw.shift();
+        if (drawn) next.factions[seat]!.eventCardsHeld.push(drawn);
+        log(next, { seat, msg: `revealed a ${label} order on ${planet.name} and took the Event Card Option${drawn ? '' : ' (the Event deck is empty)'}` });
+        continue;
+      }
       let kind = order.kind; let special = order.special;
       // "The Sons of Korhal": "When executing it, you may choose to use it as a Mobilize, Research,
       // or Build order. You may choose to treat it as a special order (following all special
@@ -641,8 +693,10 @@ function* runExecutionSteps(
         if (pick === 'yes') { asSpecial = true; kind = as; log(next, { seat, msg: `${card}: order executed as a special ${as} order (token returned unused)` }); }
       }
       yield* resolveOrder(next, seat, kind, planet.id, decisions, special, isInteractive, asSpecial);
-      remaining = true;
     }
+    // Every non-empty stack has a visible top order whose owner can execute it, so a full pass
+    // with no execution only happens if those owners were eliminated mid-phase.
+    if (!executed) break;
   }
   return next;
 }
@@ -700,10 +754,10 @@ function driveSession(gen: Generator<PendingChoice, GameState, unknown>, working
   const r = answer === undefined ? gen.next() : gen.next(answer);
   return r.done ? { done: true, state: r.value, gen, working } : { done: false, pendingChoice: r.value, gen, working };
 }
-export function beginExecution(s: GameState, decisions: ExecutionDecisions | undefined, humanSeats: FactionId[]): ExecutionSession {
-  const human = new Set(humanSeats);
+export function beginExecution(s: GameState, decisions: ExecutionDecisions | undefined, humanSeats: HumanSeats): ExecutionSession {
+  const human = humanPredicate(humanSeats);
   const working = clone(s);
-  const gen = runExecutionSteps(working, decisions, (seat) => human.has(seat), true);
+  const gen = runExecutionSteps(working, decisions, human, true);
   return driveSession(gen, working);
 }
 export function resumeExecution(session: ExecutionSession, answer: unknown): ExecutionSession {
@@ -1032,7 +1086,7 @@ function* resolveBuild(
     };
     const hook = decisions?.buildUpgrade?.[seat];
     const answer = yield* choose<string | undefined>(
-      interactive, hook && (() => hook(seat, category, cands)),
+      interactive, hook && (() => hook(seat, category, cands, planetId)),
       { kind: 'buildUpgrade', seat, planetId, category, candidates: cands, discountAvailable },
       greedy,
     );
@@ -1174,6 +1228,8 @@ export interface MobilizeMoveOption {
   id: string; label: string;
   fromAreaId: string; fromPlanetId: string; toAreaId: string; unitType: string; count: number;
   battle: boolean; transported: boolean; evadesOrbitalDefense: boolean;
+  // Units of this kind (or, for 'all|', in total) still free to move from the origin area.
+  available?: number;
 }
 
 // Faithful Mobilize order (spec/orders.md §2 "Mobilize"; StarCraft_rules.pdf.txt p.23 "The
@@ -1379,7 +1435,8 @@ function* resolveMobilizeInner(
     log(s, { seat, msg: `Recall: ${pick.unit.unitType} from ${pick.from.id} to ${pick.to.id}` });
   }
 
-  if (!isInteractive(seat) || decide) {
+  const moveHook = decisions?.mobilizeMove?.[seat];
+  if (!moveHook && (!isInteractive(seat) || decide)) {
     yield* greedyMobilize();
     return;
   }
@@ -1414,14 +1471,14 @@ function* resolveMobilizeInner(
           options.push({
             id: `${from.id}|${k}|${to.id}`, label: `${k.replace('*', ' (hero)')} [${units.length} in ${from.id}] → ${to.id}${suffix}`,
             fromAreaId: from.id, fromPlanetId: pid, toAreaId: to.id, unitType: k, count: 1,
-            battle: enemy, transported, evadesOrbitalDefense: evade,
+            battle: enemy, transported, evadesOrbitalDefense: evade, available: units.length,
           });
         }
         if (avail.length > 1 && groups.size > 1 && fits(to, avail)) {
           options.push({
             id: `all|${from.id}|${to.id}`, label: `All ${avail.length} units in ${from.id} → ${to.id}${suffix}`,
             fromAreaId: from.id, fromPlanetId: pid, toAreaId: to.id, unitType: '', count: avail.length,
-            battle: enemy, transported, evadesOrbitalDefense: evade,
+            battle: enemy, transported, evadesOrbitalDefense: evade, available: avail.length,
           });
         }
       }
@@ -1433,9 +1490,11 @@ function* resolveMobilizeInner(
     }
     options.push({ id: 'done', label: moved.size + staged.size === 0 ? 'Move nothing' : (battleArea ? `Done — start the battle in ${battleArea.id}` : 'Done moving'),
       fromAreaId: '', fromPlanetId: '', toAreaId: '', unitType: '', count: 0, battle: false, transported: false, evadesOrbitalDefense: false });
-    const answer = yield {
-      kind: 'mobilizeMove', seat, planetId, battleAreaId: battleArea?.id, movedCount: moved.size + staged.size, options,
-    } as PendingChoice;
+    const answer = moveHook
+      ? moveHook(seat, planetId, { battleAreaId: battleArea?.id, movedCount: moved.size + staged.size, options })
+      : yield {
+        kind: 'mobilizeMove', seat, planetId, battleAreaId: battleArea?.id, movedCount: moved.size + staged.size, options,
+      } as PendingChoice;
     const opt = options.find((o) => o.id === answer);
     if (!opt) {
       // No/invalid answer before any move: documented greedy default (as for AI seats).
@@ -1460,7 +1519,7 @@ function* resolveMobilizeInner(
     log(s, { seat, msg: `${opt.battle ? 'commit' : 'move'} ${units.length === 1 ? units[0]!.unitType : `${units.length} units`} from ${from.id} to ${to.id}` });
   }
   destroyEvadeTransports(evadeRoutes);
-  if (moved.size + staged.size > 0) yield* recall(battleArea, staged, true);
+  if (moved.size + staged.size > 0) yield* recall(battleArea, staged, !moveHook);
   if (battleArea && staged.size > 0) {
     const movers = [...staged.keys()];
     const originAreas = [...new Set(staged.values())];
@@ -4057,10 +4116,10 @@ function* leadershipRegroupEnd(s: GameState, ask: Ask): Generator<PendingChoice,
 // Interactive post-galaxy-setup placements (starting transports, Overmind / Warp Gate tokens,
 // Storage Facilities tokens): the same session protocol as beginRegroup, run on a game created
 // by `finalizeGalaxySetup(..., { deferSetupPlacement: true })`.
-export function beginLeadershipSetup(s: GameState, decisions: Pick<RegroupDecisions, 'option'> | undefined, humanSeats: FactionId[]): ExecutionSession {
-  const human = new Set(humanSeats);
+export function beginLeadershipSetup(s: GameState, decisions: Pick<RegroupDecisions, 'option'> | undefined, humanSeats: HumanSeats): ExecutionSession {
+  const human = humanPredicate(humanSeats);
   const working = clone(s);
-  return driveSession(setupPlacementSteps(working, makeAsk(decisions, (seat) => human.has(seat))), working);
+  return driveSession(setupPlacementSteps(working, makeAsk(decisions, human)), working);
 }
 
 // ---- Regrouping phase ----
@@ -4074,10 +4133,10 @@ export function runRegroup(s: GameState, decisions?: RegroupDecisions): GameStat
 }
 
 // Interactive Regrouping: same session/resume protocol as beginExecution/resumeExecution.
-export function beginRegroup(s: GameState, decisions: RegroupDecisions | undefined, humanSeats: FactionId[]): ExecutionSession {
-  const human = new Set(humanSeats);
+export function beginRegroup(s: GameState, decisions: RegroupDecisions | undefined, humanSeats: HumanSeats): ExecutionSession {
+  const human = humanPredicate(humanSeats);
   const working = clone(s);
-  return driveSession(regroupSteps(working, decisions, (seat) => human.has(seat)), working);
+  return driveSession(regroupSteps(working, decisions, human), working);
 }
 
 function* regroupSteps(next: GameState, decisions: RegroupDecisions | undefined, isInteractive: (seat: FactionId) => boolean): Generator<PendingChoice, GameState, unknown> {
