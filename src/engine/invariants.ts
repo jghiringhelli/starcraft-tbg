@@ -7,8 +7,12 @@ import { forcedRouteKeys } from './galaxyGeometry';
 export function checkInvariants(s: GameState): void {
   for (const p of Object.values(s.planets)) {
     for (const a of areasOf(p)) {
-      if (a.occupants.length > a.unitLimit + 2) {
-        throw new Error(`area ${a.id} exceeds unit limit + 2 (${a.occupants.length}/${a.unitLimit})`);
+      // p.25 "Unit Limits During Movement": an attacker may bring the unit limit plus two, and the
+      // defending units do not count toward it — so the cap holds per faction, not per area.
+      const perFaction = new Map<string, number>();
+      for (const o of a.occupants) perFaction.set(o.faction, (perFaction.get(o.faction) ?? 0) + 1);
+      for (const [fid, n] of perFaction) {
+        if (n > a.unitLimit + 2) throw new Error(`area ${a.id}: ${fid} exceeds unit limit + 2 (${n}/${a.unitLimit})`);
       }
       // Only one faction may own the base in an area.
       const bases = new Set(a.occupants.filter((o) => o.faction === a.base).map((o) => o.faction));

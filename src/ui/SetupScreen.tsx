@@ -100,7 +100,7 @@ export default function SetupScreen({ onStart }: Props) {
               onClick={() => setMode('base+bw')}
             >
               <div className="mode-card__title">Base + Brood War expansion</div>
-              <div className="hint">Adds Brood War factions, technology, and event/combat cards.</div>
+              <div className="hint">Brood War rules: Leadership cards, new units, modules, installations, strategic areas, Defend orders and the Brood War Event and Combat cards.</div>
             </button>
           </div>
         </section>

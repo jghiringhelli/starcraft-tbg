@@ -37,16 +37,17 @@ import { technologyDeckFor } from '../data/decks/technologyCards';
 import { EVENT_CARDS } from '../data/decks/eventCards';
 import { LEADERSHIP_CARDS_BY_FACTION_STAGE, type LeadershipCardDef } from '../data/decks/leadershipCards';
 import {
-  STARTING_UNITS, stage1CardFor, startingUnitTypesFor, applyStage1Card, placeStartingUnits, runSetupPlacementSync,
+  BASE_STARTING_FORCES, stage1CardFor, startingUnitTypesFor, applyStage1Card, placeStartingUnits, runSetupPlacementSync,
 } from './leadershipSetup';
 import { shuffle, randInt } from './rng';
 import { log } from './state';
 
-export { STARTING_UNITS };
+export { BASE_STARTING_FORCES };
 
+// Every Faction Sheet prints permanent resources of 4 minerals and 2 gas (sheet scans).
 function permanentResources(): [ResourceCardState, ResourceCardState] {
   const mk = (type: 'minerals' | 'gas'): ResourceCardState => ({
-    areaId: 'permanent', type, capacity: 2, workers: 0, depletion: 'none', permanent: true,
+    areaId: 'permanent', type, capacity: type === 'minerals' ? 4 : 2, workers: 0, depletion: 'none', permanent: true,
   });
   return [mk('minerals'), mk('gas')];
 }
@@ -79,8 +80,12 @@ export function newFaction(seat: FactionId, mode: Mode, rngState: number): { fac
   const techShuffle = shuffle(pool.tech, combatShuffle.state);
   const faction: FactionState = {
     id: seat, race: def.race, leader: def.leader,
-    combatDeck: combatShuffle.items, combatDiscard: [], hand: [], technologyDeck: techShuffle.items,
-    workerPool: 4, unavailableWorkers: 0,
+    // Setup step 9 (StarCraft_rules.pdf.txt p.7 "Draw Combat Cards"): "each player draws six cards
+    // from his Combat deck to form his initial hand ... a player controlling one of the two Terran
+    // factions draws eight cards instead of six." Brood War does not change this step.
+    combatDeck: combatShuffle.items.slice(def.race === 'terran' ? 8 : 6), combatDiscard: [],
+    hand: combatShuffle.items.slice(0, def.race === 'terran' ? 8 : 6), technologyDeck: techShuffle.items,
+    workerPool: BASE_STARTING_FORCES[seat]!.workers, unavailableWorkers: 0,
     resourceCards: {}, permanentResources: permanentResources(),
     sheet: {
       buildings: [def.startBuilding], modules: [],
@@ -161,14 +166,18 @@ export function chooseBasePlanet(a: PlanetId, b: PlanetId): PlanetId {
 // rulebook's exact table, before stacking Stage I on top, Stage II in the middle, Stage III at
 // the bottom (drawn front-to-back via Array.shift, so index 0 = top of deck).
 const STAGE_REMOVAL_PER_GROUP: Record<number, number> = { 5: 5, 4: 10, 3: 15, 2: 20 };
+// Brood War "Building the Event Deck" (sc_bw_rules.pdf.txt:238-253) replaces that table: with the
+// 7 added cards, remove 3/7/11/15/19 from both Stages I and II for 6/5/4/3/2 players.
+const STAGE_REMOVAL_PER_GROUP_BW: Record<number, number> = { 6: 3, 5: 7, 4: 11, 3: 15, 2: 19 };
 
-export function buildEventDeck(seatCount: number, rngState: number): { deck: string[]; rngState: number } {
-  const byStage = (n: 1 | 2 | 3) => EVENT_CARDS.filter((c) => c.stage === n).flatMap((c) => Array(c.copies).fill(c.id));
+export function buildEventDeck(mode: Mode, seatCount: number, rngState: number): { deck: string[]; rngState: number } {
+  const inMode = EVENT_CARDS.filter((c) => mode === 'base+bw' || c.expansion === 'base');
+  const byStage = (n: 1 | 2 | 3) => inMode.filter((c) => c.stage === n).flatMap((c) => Array(c.copies).fill(c.id));
   let stage1 = byStage(1); let stage2 = byStage(2); let stage3 = byStage(3);
   let sh = shuffle(stage1, rngState); stage1 = sh.items; rngState = sh.state;
   sh = shuffle(stage2, rngState); stage2 = sh.items; rngState = sh.state;
   sh = shuffle(stage3, rngState); stage3 = sh.items; rngState = sh.state;
-  const removeN = STAGE_REMOVAL_PER_GROUP[seatCount] ?? 0;
+  const removeN = (mode === 'base+bw' ? STAGE_REMOVAL_PER_GROUP_BW : STAGE_REMOVAL_PER_GROUP)[seatCount] ?? 0;
   stage1 = stage1.slice(removeN);
   stage2 = stage2.slice(removeN);
   return { deck: [...stage1, ...stage2, ...stage3], rngState };
@@ -322,11 +331,11 @@ export function newGame(
       leadershipStage1Log.push({ seat, name: card.name });
     }
     // Starting units, respecting unit limits (spill into other areas of the base planet(s)).
-    placeStartingUnits(basePlanetIds.map((pid) => planets[pid]!), seat, startingUnitTypesFor(card, race));
+    placeStartingUnits(basePlanetIds.map((pid) => planets[pid]!), seat, startingUnitTypesFor(card, seat));
     factions[seat] = f;
   });
 
-  const eventDeck = buildEventDeck(turnOrder.length, rngState);
+  const eventDeck = buildEventDeck(mode, turnOrder.length, rngState);
   rngState = eventDeck.rngState;
 
   const s: GameState = {

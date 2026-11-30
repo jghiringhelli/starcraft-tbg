@@ -407,11 +407,11 @@ export function finalizeGalaxySetup(
       applyStage1Card(f, card);
       leadershipStage1Log.push({ seat, name: card.name });
     }
-    placeStartingUnits(bases.map((b) => planets[b.planet]!), seat, startingUnitTypesFor(card, race));
+    placeStartingUnits(bases.map((b) => planets[b.planet]!), seat, startingUnitTypesFor(card, seat));
     factions[seat] = f;
   });
 
-  const eventDeck = buildEventDeck(turnOrder.length, rngState);
+  const eventDeck = buildEventDeck(mode, turnOrder.length, rngState);
   rngState = eventDeck.rngState;
 
   const s: GameState = {

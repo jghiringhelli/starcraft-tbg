@@ -2,6 +2,7 @@
 import type { FactionId, GameState } from '../engine/types';
 import { CATALOG } from '../engine/index';
 import { unitsInPlay } from '../engine/board';
+import { orderTokensSummary } from './labels';
 import { buildingArt, combatCardArt, factionIcon, factionPortrait, moduleArt, workerIcon } from '../assets/art';
 import { TECHNOLOGY_CARDS_BY_ID, technologyDeckFor, techIdOfCopy, techEffect } from '../data/decks/technologyCards';
 import { COMBAT_CARDS_BY_ID } from '../data/decks/combatCards';
@@ -64,7 +65,7 @@ export default function FactionPanel({ game, seat, isHuman }: { game: GameState;
           <div><dt>Workers</dt><dd>{worker && <img className="icon-inline" src={worker} alt="" />} {f.workerPool} ({f.unavailableWorkers} busy)</dd></div>
           <div><dt>Minerals cap</dt><dd>{minerals}</dd></div>
           <div><dt>Gas cap</dt><dd>{gas}</dd></div>
-          <div><dt>Orders</dt><dd>{f.orders.standardAvail} std / {f.orders.specialAvail} special</dd></div>
+          <div><dt>Orders</dt><dd title="Order tokens left per kind: standard + special (★)">{orderTokensSummary(game, seat)}</dd></div>
           <div><dt>Conquest</dt><dd>{f.conquest}</dd></div>
           <div><dt>Buildings</dt><dd>{f.sheet.buildings.length}</dd></div>
         </dl>

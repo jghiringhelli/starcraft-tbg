@@ -19,7 +19,7 @@ import { DRAW_FROM_DECK, cardFace, cardMatchesOccupant, splashOf, activeVsFlying
 export { DRAW_FROM_DECK, cardFace, cardMatchesUnit, cardMatchesOccupant, splashOf } from './cardFace';
 export type { SplashHit } from './cardFace';
 import { WORKER_COST, TRANSPORT_COST, NEW_BASE_COST } from '../data/economyCosts';
-import { EVENT_CARDS } from '../data/decks/eventCards';
+import { EVENT_CARDS, RETREAT_EVENT_IDS } from '../data/decks/eventCards';
 import {
   LEADERSHIP_CARDS_BY_ID, LEADERSHIP_CARDS_BY_FACTION_STAGE, pickLeadershipCard,
   type LeadershipCardDef, type LeadershipStage,
@@ -36,6 +36,31 @@ import { checkVictory, checkEndgameVictory, checkSpecialVictory } from './victor
 const TECH_BY_ID = TECHNOLOGY_CARDS_BY_ID;
 const EVENT_BY_ID = new Map(EVENT_CARDS.map((c) => [c.id, c]));
 const EVENT_STAGE_BY_ID = new Map(EVENT_CARDS.map((c) => [c.id, c.stage]));
+// "Discard ..." on a play-area Event card discards that one card (a player may hold two copies).
+function discardOneFromPlay(f: FactionState, id: string): void {
+  const i = f.eventCardsInPlay.indexOf(id);
+  if (i >= 0) f.eventCardsInPlay.splice(i, 1);
+}
+
+// Component limits (StarCraft_rules.pdf.txt "Components" p.2: 6 base tokens, 15 worker tokens and
+// 7 transport tokens per faction; "Component Limits": "Each player is limited by the number of
+// cardboard tokens and plastic figures provided in the game").
+const BASE_TOKENS_PER_FACTION = 6;
+const WORKER_TOKENS_PER_FACTION = 15;
+const TRANSPORT_TOKENS_PER_FACTION = 7;
+// Every worker the faction owns: Worker Pool plus unavailable ones (which include the workers
+// placed on Resource cards — `pay` moves them from the pool to `unavailableWorkers`).
+export function workersOwned(f: FactionState): number { return f.workerPool + f.unavailableWorkers; }
+export function transportsOwned(s: GameState, seat: FactionId): number {
+  return s.routes.reduce((n, r) => n + r.transports.filter((t) => t === seat).length, 0);
+}
+export function basesOwned(s: GameState, seat: FactionId): number {
+  let n = 0;
+  for (const p of Object.values(s.planets)) for (const a of Object.values(p.areas)) if (a.base === seat) n++;
+  return n;
+}
+const canGainWorker = (f: FactionState) => workersOwned(f) < WORKER_TOKENS_PER_FACTION;
+const canGainTransport = (s: GameState, seat: FactionId) => transportsOwned(s, seat) < TRANSPORT_TOKENS_PER_FACTION;
 
 // Ongoing Leadership effect lookup (base+bw; `LEADERSHIP_CARDS`'s `effect` key = slug of the
 // card name): true if `seat` has an in-play Leadership card whose `effect` is one of `keys`.
@@ -146,7 +171,7 @@ export interface ExecutionDecisions {
   // Owner-chooses (attacker assigns first, then defender): which skirmish a leftover supporting
   // unit joins, among the skirmishes it's able to target (ground/flying gate). Return one of
   // `eligibleSkirmishIndices`; falls back to the first eligible index if absent or invalid.
-  combatSupport?: Partial<Record<FactionId, (seat: FactionId, unitType: string, eligibleSkirmishIndices: number[]) => number>>;
+  combatSupport?: Partial<Record<FactionId, (seat: FactionId, unitType: string, eligibleSkirmishIndices: number[], targetableSkirmishIndices?: number[]) => number>>;
   // Attacker-only (p.29): which of the remaining skirmishes (indices) resolves next.
   skirmishOrder?: Partial<Record<FactionId, (seat: FactionId, remaining: number[]) => number>>;
   // Victim's owner (p.39): which of his own surviving units a triggered splash card destroys.
@@ -299,9 +324,21 @@ function planningBook(s: GameState, seat: FactionId): PlanningBook {
 }
 // Orders on the stacks that count towards the per-phase limit (Cerebrate's free order and the
 // Preemptive / Unexpected Action extra orders excluded).
+// A Defend order counts towards the limit of four orders (scbw_faq.pdf.txt: "Does executing a
+// Defend order count towards a player's four orders? Yes").
 function regularPlacedOrders(s: GameState, seat: FactionId): number {
   const book = planningBook(s, seat);
-  return countPlacedOrders(s, seat) - book.free - book.bonus;
+  return countPlacedOrders(s, seat) + (s.factions[seat]!.orders.defendUsed ? 1 : 0) - book.free - book.bonus;
+}
+// Component limit (StarCraft_rules.pdf.txt "Components": 6 standard order tokens and 3 special
+// order tokens per faction — two and one of each kind; "Each player is limited by the number of
+// cardboard tokens ... provided"): a token on an order stack is not available until it resolves.
+export function orderTokensLeft(s: GameState, seat: FactionId, kind: OrderKind, special: boolean): number {
+  let placed = 0;
+  for (const p of Object.values(s.planets)) {
+    placed += p.orderStack.filter((o) => o.faction === seat && !o.star && o.kind === kind && o.special === special).length;
+  }
+  return (special ? 1 : 2) - placed;
 }
 // "The Will of the Conclave": "During the next Planning Phase, you may place 2 orders each time
 // you would normally place 1 order (for a maximum of 8 total orders)."
@@ -332,25 +369,25 @@ function normalPlanningActions(s: GameState, seat: FactionId, endOfPhase = false
   const book = planningBook(s, seat);
   const out: PlanningAction[] = [];
   const orderable = planetsOrderable(s, seat).filter((planet) => !subtleInfluenceBlocks(s, seat, planet));
+  const optional = book.cerebratePending || book.extraPending || book.preemptivePending || endOfPhase;
+  if (!book.cerebratePending && !book.preemptivePending && !endOfPhase && regularPlacedOrders(s, seat) >= orderCapFor(s, seat)) return out;
   // Defend order (BW, sc_bw_rules.pdf.txt p.29): resolved immediately, not queued on the order
-  // stack, so it does not compete with the 4-standard-order cap below; capped instead at one per
-  // planning phase via `defendUsed`. Requires a "friendly area" — one where the seat already
-  // holds a base or has units present.
+  // stack, but it is one of the player's four orders (FAQ, see `regularPlacedOrders`); one Defend
+  // token per faction. Requires a "friendly area" — one where the seat already holds a base or
+  // has units present.
   if (s.mode === 'base+bw' && !f.orders.defendUsed && !endOfPhase) {
     for (const planet of orderable) {
       const hasFriendlyArea = areasOf(s.planets[planet]!).some((a) => isFriendly(a, seat));
       if (hasFriendlyArea) out.push({ type: 'placeOrder', planet, kind: 'defend', special: false });
     }
   }
-  const optional = book.cerebratePending || book.extraPending || book.preemptivePending || endOfPhase;
-  if (!book.cerebratePending && !book.preemptivePending && !endOfPhase && regularPlacedOrders(s, seat) >= orderCapFor(s, seat)) return out;
   const canPlaceSpecial = specialOrdersPlaceable(s, seat);
   // "The Sons of Korhal": "You may use the Star order token" (one token: once per Planning Phase).
   const star = s.mode === 'base+bw' && hasLeadershipEffect(s, seat, 'the-sons-of-korhal') && !book.starPlaced;
   for (const planet of orderable) {
     for (const kind of ['build', 'mobilize', 'research'] as OrderKind[]) {
-      if (f.orders.standardAvail > 0) out.push({ type: 'placeOrder', planet, kind, special: false });
-      if (canPlaceSpecial) out.push({ type: 'placeOrder', planet, kind, special: true });
+      if (orderTokensLeft(s, seat, kind, false) > 0) out.push({ type: 'placeOrder', planet, kind, special: false });
+      if (canPlaceSpecial && orderTokensLeft(s, seat, kind, true) > 0) out.push({ type: 'placeOrder', planet, kind, special: true });
     }
     if (star) out.push({ type: 'placeOrder', planet, kind: 'build', special: false, star: true });
   }
@@ -399,17 +436,11 @@ function specialOrdersPlaceable(s: GameState, seat: FactionId): boolean {
   return placedSpecial < rndModules;
 }
 
-// Special Order Pool capacity (sc_bw_rules.pdf.txt p.4): "the number allowed by modules and
-// strategic areas he controls" — R&D modules built plus strategic (gold-hexagon) areas
-// currently controlled by `seat`.
+// Special Order Pool capacity (sc_bw_rules.pdf.txt p.4): R&D modules built. The FAQ errata
+// (scbw_faq.pdf.txt "Special Order Pool") says "The reference to strategic areas under 'Execute
+// Special Order' on page 5 should be ignored" — strategic areas instead bypass the pool entirely.
 export function specialCapacityFor(s: GameState, seat: FactionId): number {
-  const f = s.factions[seat]!;
-  const rndModules = rndModuleCount(f);
-  let strategicAreas = 0;
-  for (const p of Object.values(s.planets)) {
-    for (const a of areasOf(p)) if (a.strategic && controlsArea(a, seat)) strategicAreas += 1;
-  }
-  return rndModules + strategicAreas;
+  return rndModuleCount(s.factions[seat]!);
 }
 
 export function countPlacedOrders(s: GameState, seat: FactionId, specialOnly = false): number {
@@ -524,7 +555,7 @@ function* placeOrderSteps(next: GameState, seat: FactionId, a: PlanningAction, a
     planet.orderStack.unshift(order); // top of stack = executed first
     log(next, { seat, msg: a.star ? `place the Star order on ${a.planet}` : `place ${a.special ? 'special ' : ''}${a.kind} on ${a.planet}${wasFree ? ' (Cerebrate Doggath: free order)' : ''}`, publicMsg: `place an order (face down) on ${a.planet}${wasFree ? ' (Cerebrate Doggath: free order)' : ''}` });
   }
-  const stacked = a.kind !== 'defend' ? 1 : 0;
+  const stacked = 1;
   if (wasFree) {
     book.cerebratePending = false;
     book.free += stacked;
@@ -536,12 +567,12 @@ function* placeOrderSteps(next: GameState, seat: FactionId, a: PlanningAction, a
     // "Unexpected Action": "This will be the fifth order you place this phase" — either way the
     // card grants one placement on top of the normal 4.
     const id = wasPreemptive ? 'event-preemptive-action' : 'event-unexpected-action';
-    f.eventCardsInPlay = f.eventCardsInPlay.filter((x) => x !== id);
+    discardOneFromPlay(f, id);
     if (wasPreemptive) book.preemptivePending = false; else book.unexpectedDone = true;
     book.bonus += 1;
     log(next, { seat, msg: `${EVENT_BY_ID.get(id)?.name} discarded: extra order placed` });
   } else if (willOfConclaveActive(next, seat)) {
-    book.extraPending = countPlacedOrders(next, seat) - book.free - book.bonus < orderCapFor(next, seat);
+    book.extraPending = regularPlacedOrders(next, seat) < orderCapFor(next, seat);
   }
   saveBook();
   return next;
@@ -614,6 +645,40 @@ function* defendSteps(s: GameState, seat: FactionId, planetId: string | undefine
 
 // ---- Execution phase (M1: obstruction, event-card option, per-decision choices) ----
 
+// State checks that apply "at any point" of the game, run after every resolved order and in the
+// Regrouping Phase:
+//  - "If at any point a player has no bases or units on the board, he is immediately eliminated"
+//    (StarCraft_rules.pdf.txt "Player Elimination").
+//  - Guard token: "The token is discarded if the player no longer controls the area"
+//    (sc_bw_rules.pdf.txt "Resolving a Defend Order").
+export function applyContinuousChecks(s: GameState): void {
+  for (const seat of s.turnOrder) {
+    const f = s.factions[seat]!;
+    if (!f.eliminated && isEliminated(s, seat)) {
+      f.eliminated = true;
+      log(s, { seat, msg: `eliminated (no bases or units left on the board)` });
+    }
+  }
+  for (const p of Object.values(s.planets)) {
+    for (const a of areasOf(p)) {
+      if (a.guard && !isFriendly(a, a.guard)) {
+        log(s, { seat: a.guard, msg: `guard token in ${a.id} discarded (area no longer controlled)` });
+        a.guard = undefined;
+      }
+    }
+  }
+}
+// "If an eliminated player has any orders in order stacks, they are discarded without effect once
+// they reach the top of the stack."
+function discardEliminatedTopOrders(s: GameState): void {
+  for (const p of Object.values(s.planets)) {
+    while (p.orderStack.length > 0 && s.factions[p.orderStack[0]!.faction]!.eliminated) {
+      const o = p.orderStack.shift()!;
+      log(s, { seat: o.faction, msg: `order on ${p.name} discarded without effect (player eliminated)` });
+    }
+  }
+}
+
 // Generator core of the Execution phase: identical order-resolution loop to the pre-generator
 // implementation, just able to `yield` a `PendingChoice` at any decision point belonging to an
 // `interactive` seat (see `choose` above). `isInteractive` defaults to "nobody" so the plain
@@ -639,6 +704,7 @@ function* runExecutionSteps(
     remaining = false;
     let executed = false;
     for (const seat of seatsInOrder) {
+      discardEliminatedTopOrders(next);
       if (next.factions[seat]!.eliminated) continue;
       const stacks = Object.values(next.planets).filter((p) => p.orderStack.some((o) => o.faction === seat));
       if (stacks.length === 0) continue;
@@ -693,10 +759,11 @@ function* runExecutionSteps(
         if (pick === 'yes') { asSpecial = true; kind = as; log(next, { seat, msg: `${card}: order executed as a special ${as} order (token returned unused)` }); }
       }
       yield* resolveOrder(next, seat, kind, planet.id, decisions, special, isInteractive, asSpecial);
+      applyContinuousChecks(next);
     }
     // Every non-empty stack has a visible top order whose owner can execute it, so a full pass
     // with no execution only happens if those owners were eliminated mid-phase.
-    if (!executed) break;
+    if (!executed) { discardEliminatedTopOrders(next); if (!Object.values(next.planets).some((p) => p.orderStack.length > 0)) break; if (!seatsInOrder.some((x) => !next.factions[x]!.eliminated && Object.values(next.planets).some((p) => p.orderStack[0]?.faction === x))) break; }
   }
   return next;
 }
@@ -780,7 +847,7 @@ function* doubleTimeStep(s: GameState, seat: FactionId, ask: Ask): Generator<Pen
   const pick = yield* ask(seat, 'double-time', `Double Time: discard it to return all ${onCards} worker(s) on your Resource cards to your Worker Pool before executing this order?`,
     [{ id: 'use', label: 'Discard Double Time' }, { id: 'keep', label: 'Keep it' }], onCards > 0 ? 'use' : 'keep');
   if (pick !== 'use') return;
-  f.eventCardsInPlay = f.eventCardsInPlay.filter((id) => id !== 'event-double-time');
+  discardOneFromPlay(f, 'event-double-time');
   for (const c of Object.values(f.resourceCards)) c.workers = 0;
   const back = Math.min(onCards, f.unavailableWorkers);
   f.workerPool += back;
@@ -813,7 +880,7 @@ function* resolveSpecialOrderGate(s: GameState, seat: FactionId, planetId: strin
       `Desperate Measures: discard it to execute this special order and return it to your unused orders (instead of your special order pool${poolFull ? ' — the pool is full' : ''})?`,
       [{ id: 'use', label: 'Discard Desperate Measures' }, { id: 'keep', label: 'Keep it' }], poolFull ? 'use' : 'keep');
     if (pick === 'use') {
-      f.eventCardsInPlay = f.eventCardsInPlay.filter((id) => id !== 'event-desperate-measures');
+      discardOneFromPlay(f, 'event-desperate-measures');
       log(s, { seat, msg: `Desperate Measures discarded: special order executed without entering the pool` });
       return 'execute';
     }
@@ -862,7 +929,7 @@ function* resolveOrder(
   switch (kind) {
     case 'build': return yield* resolveBuild(s, seat, planetId, decisions, bonus, isInteractive(seat));
     case 'mobilize': return yield* resolveMobilize(s, seat, planetId, decisions?.mobilize?.[seat], decisions, bonus, isInteractive);
-    case 'research': return yield* resolveResearch(s, seat, planetId, decisions?.research?.[seat], bonus, isInteractive(seat));
+    case 'research': return yield* resolveResearch(s, seat, planetId, decisions?.research?.[seat], bonus, isInteractive(seat), ask);
     case 'defend': return; // unreachable: Defend orders resolve immediately in placeOrder, never queued
   }
 }
@@ -898,7 +965,10 @@ function* resolveBuild(
   const planet = s.planets[planetId]!;
   const hasBase = factionHasBase(s, seat, planetId);
   const hasPresence = hasBase || factionHasPresence(s, seat, planetId);
-  if (!hasPresence) return; // "the Build order has no effect" (p.20)
+  if (!hasPresence) { // "the Build order has no effect" (p.20)
+    log(s, { seat, msg: `build on ${planetId} has no effect (no base or units on the planet)` });
+    return;
+  }
 
   const built: string[] = [];
   let unitsBuilt = 0;
@@ -961,18 +1031,18 @@ function* resolveBuild(
       }
     }
     if (makeDoFree) {
-      opts.push({ id: 'free-worker', kind: 'worker', label: 'Worker (free — Make Do with Little)', unitType: 'worker', minerals: 0, gas: 0, areaId: '' });
+      if (canGainWorker(f)) opts.push({ id: 'free-worker', kind: 'worker', label: 'Worker (free — Make Do with Little)', unitType: 'worker', minerals: 0, gas: 0, areaId: '' });
       s.routes.forEach((r, i) => {
-        if ((r.a === planetId || r.b === planetId) && !r.transports.includes(seat)) {
+        if ((r.a === planetId || r.b === planetId) && !r.transports.includes(seat) && canGainTransport(s, seat)) {
           const other = r.a === planetId ? r.b : r.a;
           opts.push({ id: `free-transport:${i}`, kind: 'transport', label: `Transport ${planetId} ↔ ${other} (free — Make Do with Little)`, unitType: 'transport', minerals: 0, gas: 0, areaId: other });
         }
       });
     }
-    if (hasBase && canAfford(f, WORKER_COST)) {
+    if (hasBase && canAfford(f, WORKER_COST) && canGainWorker(f)) {
       opts.push({ id: 'worker', kind: 'worker', label: 'Worker', unitType: 'worker', minerals: WORKER_COST.minerals, gas: WORKER_COST.gas, areaId: '' });
     }
-    if (hasBase && affordableMaybeDiscounted(TRANSPORT_COST)) {
+    if (hasBase && affordableMaybeDiscounted(TRANSPORT_COST) && canGainTransport(s, seat)) {
       s.routes.forEach((r, i) => {
         if ((r.a === planetId || r.b === planetId) && !r.transports.includes(seat)) {
           const other = r.a === planetId ? r.b : r.a;
@@ -1103,9 +1173,10 @@ function* resolveBuild(
 
   // Step 3 — new base (friendly unit present, no existing base; never in an area holding an
   // enemy base, p.22).
-  if (!hasBase && affordableMaybeDiscounted(NEW_BASE_COST)) {
+  if (!hasBase && affordableMaybeDiscounted(NEW_BASE_COST) && basesOwned(s, seat) < BASE_TOKENS_PER_FACTION) {
     const cands: BaseCandidate[] = areasOf(planet)
-      .filter((a) => a.occupants.some((o) => o.faction === seat) && !a.base)
+      .filter((a) => a.occupants.some((o) => o.faction === seat) && !a.base && !a.installation)
+      .filter((a) => !teamWouldFillPlanet(s, seat, planet, a))
       .sort((a, b) => b.amount - a.amount)
       .map((a) => ({ areaId: a.id, yields: a.yields, amount: a.amount }));
     if (cands.length) {
@@ -1122,19 +1193,20 @@ function* resolveBuild(
         pay(s, f, costWith(NEW_BASE_COST, useDiscount));
         if (useDiscount) discountAvailable = false;
         spot.base = seat;
-        // Claim the resource card for the new base's area, if any (p.9 "Setting Up Resources").
-        if (spot.yields !== 'none' && spot.yields !== 'conquest' && !f.resourceCards[spot.id]) {
-          f.resourceCards[spot.id] = {
-            areaId: spot.id, type: spot.yields, capacity: spot.amount, workers: 0,
-            depletion: 'none', permanent: false,
-          };
-        }
+        // Resource cards are gained in step 3 of the Regrouping Phase, not when the base is built.
         built.push(`base@${spot.id}`);
       }
     }
   }
 
   if (built.length) log(s, { seat, msg: `build on ${planetId}: ${built.join(', ')}` });
+}
+// Team Game Restriction (scbw_faq.pdf.txt, core game only): "a player cannot build a base on a
+// planet if it will cause his team to have a base on every area of the planet."
+function teamWouldFillPlanet(s: GameState, seat: FactionId, planet: GameState['planets'][string], spot: AreaState): boolean {
+  const team = s.teams?.[seat];
+  if (s.mode !== 'base' || team === undefined) return false;
+  return areasOf(planet).every((a) => a.id === spot.id || (a.base !== undefined && s.teams?.[a.base] === team));
 }
 function applyDiscount(cost: { minerals: number; gas: number }, discount: number): { minerals: number; gas: number } {
   let d = discount;
@@ -1601,14 +1673,14 @@ export function combatCardById(id: string) { return COMBAT_CARDS_BY_ID.get(id) ?
 // he has a transport in the connecting navigation route)." "Friendly or empty" = no enemy
 // presence (occupants or base) for `seat`. `excludeAreaId` omits the battle area itself (whose
 // occupancy is still mid-resolution when this is called).
-function legalRetreatDestinations(
+export function legalRetreatDestinations(
   s: GameState, seat: FactionId, activePlanetId: string, excludeAreaId: string,
 ): RetreatCandidate[] {
   const out: RetreatCandidate[] = [];
   const linkedPlanets = s.routes
     .filter((r) => (r.a === activePlanetId || r.b === activePlanetId) && r.transports.includes(seat))
     .map((r) => (r.a === activePlanetId ? r.b : r.a));
-  for (const pid of [activePlanetId, ...linkedPlanets]) {
+  for (const pid of new Set([activePlanetId, ...linkedPlanets])) {
     const p = s.planets[pid];
     if (!p) continue;
     for (const a of areasOf(p)) {
@@ -1851,7 +1923,7 @@ function* resolveBattle(
   // If the defender retreats, the attacker's units (already moved in by the Mobilize order) stay
   // in the now-uncontested area.
   function* useRetreatCard(f: FactionState, isAtt: boolean): Generator<PendingChoice, void, unknown> {
-    f.eventCardsInPlay = f.eventCardsInPlay.filter((id) => id !== 'event-retreat');
+    discardOneFromPlay(f, f.eventCardsInPlay.find((id) => RETREAT_EVENT_IDS.includes(id))!);
     log(s, { seat: f.id, msg: `Retreat discarded: battle in ${target.id} canceled, no cards drawn` });
     const fleeing = isAtt ? [...movers] : target.occupants.filter((o) => o.faction === f.id);
     if (isAtt) { leaveSources((o) => fleeing.includes(o)); movers.length = 0; }
@@ -1901,7 +1973,7 @@ function* resolveBattle(
       const v = yield* chooseLoss(oppSeat, reason, pool());
       if (v) { removeParticipant(v); log(s, { seat: oppSeat, msg: `${reason}: ${oppSeat} destroys his ${v.unitType}` }); }
     };
-    if (f.eventCardsInPlay.includes('event-retreat')) {
+    if (f.eventCardsInPlay.some((id) => RETREAT_EVENT_IDS.includes(id))) {
       opts.push({ id: 'retreat', label: 'Retreat (Event card): cancel the battle and move your units out of the area', score: isAtt ? 0 : 95, run: () => useRetreatCard(f, isAtt) });
     }
     // "Zeratul" (Leadership hero, Tassadar Stage II): "At the start of a battle: If Zeratul is
@@ -1966,7 +2038,7 @@ function* resolveBattle(
     for (const [card, label, kind, score] of [['event-flawless-attack-plan', 'Flawless Attack Plan', 'atk', 60], ['event-flawless-defense-plan', 'Flawless Defense Plan', 'hp', 55]] as const) {
       if (!f.eventCardsInPlay.includes(card)) continue;
       opts.push({ id: card, label: `${label} (Event card): discard it for +2 ${kind === 'atk' ? 'attack' : 'health'} in every skirmish`, score, run: function* () {
-        f.eventCardsInPlay = f.eventCardsInPlay.filter((id) => id !== card);
+        discardOneFromPlay(f, card);
         if (kind === 'atk') { if (isAtt) attFlawlessAtk = 2; else defFlawlessAtk = 2; } else if (isAtt) attFlawlessHp = 2; else defFlawlessHp = 2;
         log(s, { seat: f.id, msg: `${label} discarded for +2 ${kind === 'atk' ? 'attack' : 'health'} in every skirmish` });
       } });
@@ -1986,7 +2058,7 @@ function* resolveBattle(
     // faceup." (FAQ: if both players use it, the attacker plays first and both play faceup.)
     if (f.eventCardsInPlay.includes('event-advanced-reconnaissance')) {
       opts.push({ id: 'advanced-reconnaissance', label: 'Advanced Reconnaissance (Event card): your opponent plays his Combat cards first, all faceup', score: 20, run: function* () {
-        f.eventCardsInPlay = f.eventCardsInPlay.filter((id) => id !== 'event-advanced-reconnaissance');
+        discardOneFromPlay(f, 'event-advanced-reconnaissance');
         reconned.add(oppSeat);
         log(s, { seat: f.id, msg: `Advanced Reconnaissance discarded: ${oppSeat} must play Combat cards first, faceup, this battle` });
       } });
@@ -2027,16 +2099,16 @@ function* resolveBattle(
 
   const attFront = movers.filter((o) => !isAssist(o));
   const defFront = defenders.filter((o) => !isAssist(o));
-  if (attFront.length === 0) { for (const o of movers) if (![source, ...extraSources].some((a) => a.occupants.includes(o))) source.occupants.push(o); log(s, { seat, msg: `attack has no front-line units, aborted in ${target.id}` }); return; }
-  if (defFront.length === 0) {
-    // "If only assist units remain for the defender, the attacker wins" (spec/combat.md §5).
-    leaveSources((o) => movers.includes(o));
-    target.occupants = target.occupants.filter((o) => o.faction === seat);
-    const room = Math.max(0, target.unitLimit - target.occupants.length);
-    target.occupants.push(...movers.slice(0, room));
-    yield* performRetreat(s, seat, activePlanetId, target.id, source.id, movers.slice(room), decisions?.retreatTarget?.[seat], isInteractive, makeAsk(decisions, isInteractive));
-    log(s, { seat, msg: `attacker wins ${target.id} (defender had no front-line units)` });
-    return;
+  // Assist exception (StarCraft_rules.pdf.txt "Assist" p.38): "If all of a player's units in a
+  // given battle have the assist keyword, that player chooses one of those units to be his
+  // front-line unit. Such a battle will therefore have only one skirmish."
+  for (const [side, units, front] of [[seat, movers, attFront], [defenderId, defenders, defFront]] as const) {
+    if (front.length > 0 || units.length === 0) continue;
+    const opts = units.map((o, i) => ({ id: String(i), label: `${o.unitType}${o.isHero ? ' (hero)' : ''}` }));
+    const best = units.reduce((bi, o, i) => ((CATALOG.units[o.unitType]?.support ?? 0) < (CATALOG.units[units[bi]!.unitType]?.support ?? 0) ? i : bi), 0);
+    const pick = yield* askAbility(side, 'assist-front-line', 'All your units are assist units: choose one to be your front-line unit (single skirmish)', opts, () => String(best));
+    front.push(units[Number(pick)]!);
+    log(s, { seat: side, msg: `all units are assist units: ${units[Number(pick)]!.unitType} fights as front-line unit` });
   }
 
   const pairs = Math.min(attFront.length, defFront.length);
@@ -2059,23 +2131,21 @@ function* resolveBattle(
   const skirmishes = Array.from({ length: pairs }, (_, i) => ({
     att: attFront[i]!, def: defFront[defOrder[i]!]!, attSupport: [] as Occ[], defSupport: [] as Occ[],
   }));
-  const attLeftover = [...attFront.slice(pairs), ...movers.filter(isAssist)];
-  const defLeftover = [...defFront.slice(pairs), ...defenders.filter(isAssist)];
+  const attLeftover = [...attFront.slice(pairs), ...movers.filter((o) => isAssist(o) && !attFront.includes(o))];
+  const defLeftover = [...defFront.slice(pairs), ...defenders.filter((o) => isAssist(o) && !defFront.includes(o))];
   function* assignSupport(u: Occ, ownerSeat: FactionId, isAttackerSide: boolean, list: { attSupport: Occ[]; defSupport: Occ[] }[]): Generator<PendingChoice, void, unknown> {
-    const eligible: number[] = [];
-    // Assist units (Medic/High Templar/Science Vessel/Queen/Defiler/Dark Archon — `assist: true`
-    // on the catalog row) support a skirmish via an ability/bonus, not by inflicting damage
-    // themselves, so they must be assignable to any skirmish regardless of their own
-    // ground/flying targeting capability (most have neither `g` nor `a` set on the Faction
-    // Sheet). A detector is the same case whether or not it also happens to be an assist unit.
-    const bypassesTargeting = isAssist(u) || (CATALOG.units[u.unitType]?.keywords?.includes('detector') ?? false);
-    skirmishes.forEach((sk, i) => { if (bypassesTargeting || canTarget(u, isAttackerSide ? sk.def : sk.att)) eligible.push(i); });
+    // "the supporting units are always assigned to skirmishes by the player who controls them"
+    // (StarCraft_rules.pdf.txt p.30) — to ANY skirmish; a supporting unit that cannot target the
+    // opposing front-line unit simply adds no support value there (p.37, see `supportSum`).
+    const eligible = skirmishes.map((_, i) => i);
     if (eligible.length === 0) return;
+    const targetable = eligible.filter((i) => canTarget(u, isAttackerSide ? skirmishes[i]!.def : skirmishes[i]!.att));
+    const useful = targetable[0] ?? 0;
     const decide = decisions?.combatSupport?.[ownerSeat];
     const chosen = yield* choose<number>(
-      isInteractive(ownerSeat), decide && (() => decide(ownerSeat, u.unitType, eligible)),
+      isInteractive(ownerSeat), decide && (() => decide(ownerSeat, u.unitType, eligible, targetable)),
       { kind: 'combatSupport', seat: ownerSeat, unitType: u.unitType, eligibleSkirmishIndices: eligible, ctx: pairCtx },
-      () => eligible[0]!,
+      () => useful,
     );
     const idx = eligible.includes(chosen) ? chosen : eligible[0]!;
     (isAttackerSide ? list[idx]!.attSupport : list[idx]!.defSupport).push(u);
@@ -2135,12 +2205,7 @@ function* resolveBattle(
   // DRAW_FROM_DECK takes that blind top card (which may turn out to be a reinforcement card —
   // handled at reveal, "Singleton Reinforcement Cards").
   function takeTopOfDeck(f: FactionState): string | undefined {
-    if (f.combatDeck.length === 0) {
-      if (f.combatDiscard.length === 0) return undefined;
-      f.combatDeck = shuffleReturn(s, f.combatDiscard);
-      f.combatDiscard = [];
-    }
-    return f.combatDeck.shift();
+    return drawTopCombatCard(s, f);
   }
   // `deckOwner`: the card came from ANOTHER faction's deck (a mind controlled front-line unit) and
   // returns to that faction's discard pile.
@@ -2810,16 +2875,19 @@ function* resolveBattle(
     });
   }
 
+  const attSurvivors = movers.filter((o) => !attDestroyed.has(o));
+  const defRemaining = defenders.filter((o) => !defDestroyed.has(o));
+  // End of battle (StarCraft_rules.pdf.txt p.31-32): the attacker wins only with surviving units
+  // and either no defending units left or "all the remaining defending units are 'Assist'
+  // units"; if every unit on both sides died, "the defender successfully ... defended".
+  const attackerWins = attSurvivors.length > 0 && defRemaining.every(isAssist);
   if (s.battle) {
-    const defLeft = defenders.filter((o) => !defDestroyed.has(o)).length;
     s.battle.stage = 'done';
-    s.battle.outcome = defLeft === 0 ? 'attacker-wins' : 'defender-holds';
+    s.battle.outcome = attackerWins ? 'attacker-wins' : 'defender-holds';
     s.lastBattle = s.battle;
     s.battle = undefined;
   }
   leaveSources((o) => movers.includes(o));
-  const attSurvivors = movers.filter((o) => !attDestroyed.has(o));
-  const defRemaining = defenders.filter((o) => !defDestroyed.has(o));
   target.occupants = target.occupants.filter((o) => o.faction === seat || (o.faction === defenderId && !defDestroyed.has(o)));
 
   // Infest Command Center (Zerg, BW, play area): "At the end of a battle, if you have a Queen
@@ -2835,24 +2903,25 @@ function* resolveBattle(
     }
   }
 
-  if (defRemaining.length === 0) {
-    // Attacker wins the area; excess over the unit limit retreats (rulebook default: to the
-    // mobilizing area) via ExecutionDecisions::retreatTarget.
+  if (attackerWins) {
+    // Remaining defending Assist units retreat first; the attacker's units over the unit limit
+    // retreat after them (scbw_faq.pdf.txt "Retreating").
+    if (defRemaining.length > 0) {
+      target.occupants = target.occupants.filter((o) => !defRemaining.includes(o));
+      yield* performRetreat(s, defenderId, activePlanetId, target.id, '', defRemaining, decisions?.retreatTarget?.[defenderId], isInteractive, makeAsk(decisions, isInteractive));
+      log(s, { seat: defenderId, msg: `only assist units remain: they retreat from ${target.id}` });
+    }
     const room = Math.max(0, target.unitLimit - target.occupants.length);
     target.occupants.push(...attSurvivors.slice(0, room));
     yield* performRetreat(s, seat, activePlanetId, target.id, source.id, attSurvivors.slice(room), decisions?.retreatTarget?.[seat], isInteractive, makeAsk(decisions, isInteractive));
-    if (target.base && target.base !== seat) target.base = undefined; // falls in Regrouping Phase
-    // "Installations are destroyed in the same manner as bases" (sc_bw_rules.pdf.txt
-    // "Installations" p.9) — wiping out the defender's units in this area destroys any enemy
-    // installation there too, not just a base; this happens on every normal combat win, not
-    // only via the "Collateral Damage" keyword (see destroyEnemyStructure above, which handles
-    // the keyword's OWN mid-battle trigger — this is the ordinary end-of-battle case).
-    if (target.installation && target.installation.faction === defenderId) {
-      log(s, { seat, msg: `${defenderId}'s installation in ${target.id} is destroyed` });
-      target.installation = undefined;
-    }
+    // An enemy base or installation in the area is NOT removed here: it is destroyed in step 1
+    // of the Regrouping Phase only if enemy units are still in its area then
+    // (StarCraft_rules.pdf.txt p.14; sc_bw_rules.pdf.txt "Installations are destroyed in the
+    // same manner as bases").
     if (target.guard && target.guard !== seat) target.guard = undefined; // former owner lost control
     log(s, { seat, msg: `attack wins in ${target.id} (${attDestroyed.size} attacker, ${defDestroyed.size} defender losses)` });
+  } else if (attSurvivors.length === 0) {
+    log(s, { seat, msg: `attack fails in ${target.id}: no attacking unit survived (${attDestroyed.size} attacker, ${defDestroyed.size} defender losses)` });
   } else {
     // Defender still holds the area; surviving attackers retreat (rulebook default: to the
     // mobilizing area) via ExecutionDecisions::retreatTarget.
@@ -2862,30 +2931,27 @@ function* resolveBattle(
 }
 
 // Faithful Research order sequence (StarCraft_rules.pdf.txt p.23-24): draw an Event card
-// (required, unread until Regrouping Phase step 8 — M1: event deck data not sourced yet, so
-// this is a no-op until s.eventDraw is populated), draw three Combat cards (optional; engine
-// default: always taken), purchase one technology (optional; engine default: cheapest
-// affordable not-yet-bought technology), then shuffle the Combat deck — but only if the
-// purchased technology was added to it (not for a 'play-area' technology).
-// Special Research order (StarCraft_rules.pdf.txt p.36): draws 1 additional Event card OR (if a
-// new technology was purchased) may place one copy of it directly to hand instead of shuffling
-// it into the Combat deck. No decision hook exists for this either/or — the documented greedy
-// default always takes the "additional Event card" branch (an unconditional, always-available
-// bonus, unlike the technology-hand option which requires having actually purchased something).
+// (required, unread until Regrouping Phase step 8), draw three Combat cards (optional — the
+// player's 'research-combat-draw' choice, default yes), purchase one technology (optional), then
+// shuffle the Combat deck — but only if the purchased technology was added to it.
+// Special Research order (StarCraft_rules.pdf.txt p.36): after the standard capabilities the
+// player chooses ('special-research') 1 additional Event card OR, if a new Combat-deck technology
+// was purchased, one of its cards to hand instead of shuffling it into the Combat deck.
 function* resolveResearch(
   s: GameState, seat: FactionId, planetId: string,
   chooseResearch: ((seat: FactionId, planetId: string, candidates: TechResearchCandidate[]) => string | undefined) | undefined,
-  special: boolean, interactive: boolean,
+  special: boolean, interactive: boolean, ask: Ask,
 ): Generator<PendingChoice, void, unknown> {
-  if (!factionHasBase(s, seat, planetId)) return;
+  if (!factionHasBase(s, seat, planetId)) {
+    log(s, { seat, msg: `research on ${planetId} has no effect (no base on the planet)` });
+    return;
+  }
   const f = s.factions[seat]!;
   const drawnEvent = s.eventDraw.shift();
   if (drawnEvent) f.eventCardsHeld.push(drawnEvent);
-  if (special) {
-    const bonusEvent = s.eventDraw.shift();
-    if (bonusEvent) f.eventCardsHeld.push(bonusEvent);
-  }
-  drawCombatCards(s, seat, 3);
+  const drawCombat = yield* ask(seat, 'research-combat-draw', 'Research: draw three Combat cards?',
+    [{ id: 'draw', label: 'Draw 3 Combat cards' }, { id: 'skip', label: 'Do not draw' }], 'draw');
+  if (drawCombat !== 'skip') drawCombatCards(s, seat, 3);
 
   // Which Technology to buy is a real player decision (p.24) — not a rule. `candidates` lists
   // every affordable option; absent a human answer (AI/headless/no-hook seats) the engine falls
@@ -2901,7 +2967,23 @@ function* resolveResearch(
     );
     boughtId = purchaseTechnology(s, seat, { forcedId: picked ?? cheapestDefault });
   }
-  let msg = `research on ${planetId}`;
+  let msg = `research on ${planetId}${drawCombat === 'skip' ? ' (no Combat cards drawn)' : ''}`;
+  if (special) {
+    const copy = boughtId && TECH_BY_ID.get(boughtId)?.placement !== 'play-area'
+      ? f.combatDeck.find((id) => techIdOfCopy(id) === boughtId) : undefined;
+    const opts: OptionChoice[] = [{ id: 'event', label: 'Draw an additional Event card' }];
+    if (copy) opts.push({ id: 'tech-hand', label: `Put a "${TECH_BY_ID.get(boughtId!)!.name}" card in your hand` });
+    const pick = yield* ask(seat, 'special-research', 'Special Research: choose one additional capability', opts, 'event');
+    if (pick === 'tech-hand' && copy) {
+      f.combatDeck.splice(f.combatDeck.indexOf(copy), 1);
+      f.hand.push(copy);
+      msg += ' — special: a new Technology card to hand';
+    } else {
+      const bonusEvent = s.eventDraw.shift();
+      if (bonusEvent) f.eventCardsHeld.push(bonusEvent);
+      msg += ' — special: an additional Event card';
+    }
+  }
   if (boughtId) {
     const card = TECH_BY_ID.get(boughtId)!;
     msg += ` — purchased ${card.name}`;
@@ -2913,17 +2995,28 @@ function* resolveResearch(
   log(s, { seat, msg });
 }
 
+// "Running Out of Combat Cards" (p.24): "If a player ever draws the last card in his Combat deck's
+// draw pile, he must immediately shuffle all of his discarded Combat cards to form a new Combat
+// deck" — so cards discarded after that draw stay in the discard pile.
+function drawTopCombatCard(s: GameState, f: FactionState): string | undefined {
+  if (f.combatDeck.length === 0 && f.combatDiscard.length > 0) {
+    f.combatDeck = shuffleReturn(s, f.combatDiscard);
+    f.combatDiscard = [];
+  }
+  const card = f.combatDeck.shift();
+  if (card !== undefined && f.combatDeck.length === 0 && f.combatDiscard.length > 0) {
+    f.combatDeck = shuffleReturn(s, f.combatDiscard);
+    f.combatDiscard = [];
+  }
+  return card;
+}
+
 function drawCombatCards(s: GameState, seat: FactionId, n: number): void {
   const f = s.factions[seat]!;
   for (let i = 0; i < n; i++) {
-    if (f.combatDeck.length === 0) {
-      // "Running Out of Combat Cards" (p.24): reshuffle discards into a fresh deck.
-      if (f.combatDiscard.length === 0) return;
-      f.combatDeck = shuffleReturn(s, f.combatDiscard);
-      f.combatDiscard = [];
-    }
-    const card = f.combatDeck.shift();
-    if (card) f.hand.push(card);
+    const card = drawTopCombatCard(s, f);
+    if (card === undefined) return;
+    f.hand.push(card);
   }
 }
 
@@ -3030,7 +3123,9 @@ function payType(s: GameState, f: FactionState, type: 'minerals' | 'gas', amount
   if (remaining <= 0) return;
   const areaById = new Map<string, AreaState>();
   for (const p of Object.values(s.planets)) for (const a of areasOf(p)) areaById.set(a.id, a);
-  const forceable = Object.values(f.resourceCards).filter((c) => c.type === type && c.depletion !== 'depleted');
+  // Cards not yet partially depleted first, so force mining never exhausts an area needlessly.
+  const forceable = Object.values(f.resourceCards).filter((c) => c.type === type && c.depletion !== 'depleted')
+    .sort((x, y) => (x.depletion === 'partial' ? 1 : 0) - (y.depletion === 'partial' ? 1 : 0));
   for (const c of forceable) {
     if (remaining <= 0) break;
     c.workers += 1;
@@ -3231,7 +3326,8 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
     case 'event-rich-vein': {
       // "Immediately gain 2 free workers ... You may then remove a partially depleted token from
       // one resource of your choice (also flip the corresponding Resource card faceup)."
-      f.workerPool += 2;
+      const gained = Math.min(2, WORKER_TOKENS_PER_FACTION - workersOwned(f));
+      f.workerPool += gained;
       const partial = allAreas(s).filter((a) => a.depletion === 'partial' && f.resourceCards[a.id]);
       const id = yield* ask(seat, 'event-rich-vein', 'Remove a partially depleted token from one of your resources?',
         [...partial.map((a) => ({ id: a.id, label: `${a.id} (${a.yields} ${a.amount})` })), SKIP], partial[0]?.id ?? 'skip');
@@ -3342,7 +3438,7 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
         [{ id: 'transports', label: '1 free transport on each of two different routes' }, { id: 'unit', label: 'Gain 1 free flying unit in a friendly area' }], 'unit');
       if (branch === 'transports') {
         for (let k = 0; k < 2; k++) {
-          const routes = s.routes.filter((r) => !r.transports.includes(seat));
+          const routes = canGainTransport(s, seat) ? s.routes.filter((r) => !r.transports.includes(seat)) : [];
           const id = yield* ask(seat, 'event-route', `Place a free transport (${k + 1}/2) on which route?`,
             routes.map((r) => ({ id: r.id, label: `${r.id}${r.kind === 'zaxis' ? ' (z-axis)' : ''}` })), routes[0]?.id);
           const r = s.routes.find((x) => x.id === id);
@@ -3362,6 +3458,7 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
       const branch = yield* ask(seat, 'event-branch', 'Emergency Rerouting: choose one',
         [{ id: 'move', label: 'Move up to 2 of your transports' }, { id: 'gain', label: 'Gain 1 free transport' }], 'gain');
       const free = () => s.routes.filter((r) => !r.transports.includes(seat));
+      const gainFree = () => (canGainTransport(s, seat) ? free() : []);
       const routeOpt = (r: import('./types').RouteState) => ({ id: r.id, label: `${r.id}${r.kind === 'zaxis' ? ' (z-axis)' : ''}` });
       if (branch === 'move') {
         const moved = new Set<string>();
@@ -3379,8 +3476,8 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
           log(s, { seat, msg: `Event card moves a transport from ${src.id} to ${dst.id}` });
         }
       } else {
-        const fb = free().find((r) => factionHasPresence(s, seat, r.a) || factionHasPresence(s, seat, r.b));
-        const id = yield* ask(seat, 'event-route', 'Gain a free transport on which route?', free().map(routeOpt), fb?.id);
+        const fb = gainFree().find((r) => factionHasPresence(s, seat, r.a) || factionHasPresence(s, seat, r.b));
+        const id = yield* ask(seat, 'event-route', 'Gain a free transport on which route?', gainFree().map(routeOpt), fb?.id);
         const route = s.routes.find((r) => r.id === id);
         if (route) { route.transports.push(seat); log(s, { seat, msg: `Event card grants a free transport on route ${route.id}` }); }
       }
@@ -3422,6 +3519,7 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
       const options = techOptionsFor(f, opt);
       const id = yield* ask(seat, 'event-tech', advance ? 'Purchase which technology (1-resource discount)?' : 'Receive which technology for free?', options, options[0]?.id);
       const boughtId = id ? purchaseTechnology(s, seat, { ...opt, forcedId: id }) : undefined;
+      log(s, { seat, msg: boughtId ? `${advance ? 'Technological Advance' : 'Technological Breakthrough'}: gained ${TECH_BY_ID.get(boughtId)?.name}` : `${advance ? 'Technological Advance' : 'Technological Breakthrough'}: no technology gained` });
       if (boughtId && TECH_BY_ID.get(boughtId)?.placement !== 'play-area') {
         yield* offerPurchasedTechToHand(s, seat, boughtId, advance ? 1 : Infinity, ask);
         f.combatDeck = shuffleReturn(s, [...f.combatDeck, ...f.combatDiscard]);
@@ -3454,6 +3552,23 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
   }
 }
 
+// "The End Draws Near": "You may then either gain 1 conquest point OR execute another Event card."
+// With several in hand, all are played but this benefit is gained once (scbw_faq.pdf.txt).
+function* endDrawsNearBenefit(s: GameState, seat: FactionId, ask: Ask): Generator<PendingChoice, void, unknown> {
+  const f = s.factions[seat]!;
+  const others = f.eventCardsHeld.filter((id) => EVENT_BY_ID.get(id)?.placement !== 'common-play-area');
+  const pick = yield* ask(seat, 'event-end-draws-near', 'The End Draws Near: gain 1 conquest point OR execute another Event card',
+    [{ id: 'cp', label: 'Gain 1 conquest point' }, ...others.map((id, i) => ({ id: `exec:${i}`, label: `Execute "${EVENT_BY_ID.get(id)?.name ?? id}"` }))], 'cp');
+  if (pick?.startsWith('exec:')) {
+    const other = others[Number(pick.slice(5))]!;
+    f.eventCardsHeld.splice(f.eventCardsHeld.indexOf(other), 1);
+    yield* executeOneEventCard(s, seat, other, ask);
+  } else {
+    f.conquest += 1;
+    log(s, { seat, msg: `The End Draws Near: +1 conquest point` });
+  }
+}
+
 // Resolves one Event card exactly as the "Play Event Cards" step does for a player's chosen
 // card: applies its immediate effect (if modeled), then either places it in the owner's play
 // area (discarding any other "Strategy" card the owner already has in play — every Strategy
@@ -3467,18 +3582,7 @@ function* executeOneEventCard(s: GameState, seat: FactionId, cardId: string, ask
   if (card.placement === 'common-play-area') {
     s.endDrawsNear += 1;
     log(s, { seat, msg: `executed "The End Draws Near" — placed in common play area (${s.endDrawsNear} total)` });
-    // "You may then either gain 1 conquest point OR execute another Event card."
-    const others = f.eventCardsHeld.filter((id) => EVENT_BY_ID.get(id)?.placement !== 'common-play-area');
-    const pick = yield* ask(seat, 'event-end-draws-near', 'The End Draws Near: gain 1 conquest point OR execute another Event card',
-      [{ id: 'cp', label: 'Gain 1 conquest point' }, ...others.map((id, i) => ({ id: `exec:${i}`, label: `Execute "${EVENT_BY_ID.get(id)?.name ?? id}"` }))], 'cp');
-    if (pick?.startsWith('exec:')) {
-      const other = others[Number(pick.slice(5))]!;
-      f.eventCardsHeld.splice(f.eventCardsHeld.indexOf(other), 1);
-      yield* executeOneEventCard(s, seat, other, ask);
-    } else {
-      f.conquest += 1;
-      log(s, { seat, msg: `The End Draws Near: +1 conquest point` });
-    }
+    yield* endDrawsNearBenefit(s, seat, ask);
     return;
   }
   const applied = yield* applyImmediateEventEffect(s, seat, cardId, ask);
@@ -3507,11 +3611,20 @@ function* playEventCards(s: GameState, ask: Ask): Generator<PendingChoice, void,
   const order = [...s.turnOrder.slice(s.turnOrder.indexOf(s.firstPlayer)), ...s.turnOrder.slice(0, s.turnOrder.indexOf(s.firstPlayer))];
   for (const seat of order.length ? order : s.turnOrder) {
     const f = s.factions[seat]!;
-    if (f.eliminated || f.eventCardsHeld.length === 0) continue;
+    // "If a player is eliminated, all of his Event cards are removed from the game without effect"
+    if (f.eliminated) { f.eventCardsHeld = []; continue; }
+    if (f.eventCardsHeld.length === 0) continue;
     const endIsNear = f.eventCardsHeld.filter((id) => EVENT_BY_ID.get(id)?.placement === 'common-play-area');
     if (endIsNear.length > 0) {
+      // scbw_faq.pdf.txt: "The player would be forced to play all of them. He would then gain the
+      // added benefits of one of the cards ... After this, any Event cards left in his hand are
+      // discarded."
       f.eventCardsHeld = f.eventCardsHeld.filter((id) => EVENT_BY_ID.get(id)?.placement !== 'common-play-area');
-      for (const id of endIsNear) yield* executeOneEventCard(s, seat, id, ask);
+      for (const _ of endIsNear) {
+        s.endDrawsNear += 1;
+        log(s, { seat, msg: `executed "The End Draws Near" — placed in common play area (${s.endDrawsNear} total)` });
+      }
+      yield* endDrawsNearBenefit(s, seat, ask);
     } else {
       // Versatile Strategy ("you may execute 2 Event cards during each future Regrouping Phase
       // instead of 1"): decided from the play area's state before any card executes this step.
@@ -3560,7 +3673,6 @@ export interface RegroupDecisions extends LeadershipDecisions {
 const isPersistentLeadership = (c: LeadershipCardDef) =>
   !!c.trait || /Place in your play area|Place this card underneath/.test(c.text);
 // StarCraft_rules.pdf.txt Components: "42 transport tokens (7 per faction)".
-const TRANSPORT_TOKENS_PER_FACTION = 7;
 const leadershipLabel = (c: LeadershipCardDef) => `${c.name}${c.trait ? ` [${c.trait === 'hero' ? 'Hero' : 'Special Victory'}]` : ''} — ${c.text}`;
 // BW specific unit-limit areas: a ground-limit area only holds ground units, a flying-limit area
 // only flying units (sc_bw_rules.pdf.txt "Hero Tokens": "if the hero is a ground unit and the
@@ -4139,6 +4251,80 @@ export function beginRegroup(s: GameState, decisions: RegroupDecisions | undefin
   return driveSession(regroupSteps(working, decisions, human), working);
 }
 
+// Regrouping Phase steps 1-3 (StarCraft_rules.pdf.txt p.14; same steps in sc_bw_rules.pdf.txt
+// p.20). A teammate is an enemy "for all game purposes" (Team Play variant), so every check below
+// compares factions only.
+export function regroupBasesTransportsAndResources(next: GameState): void {
+  // 1. Destroy Bases and Transports. "First, if any player has units present in an area
+  // containing an opponent's base, that base is destroyed" (installations: "destroyed in the same
+  // manner as bases", sc_bw_rules.pdf.txt p.9). "Then, if any transport on the board does not have
+  // at least one friendly base on either of the two planets connected to the navigation route it
+  // occupies ... it is destroyed."
+  for (const p of Object.values(next.planets)) {
+    for (const a of areasOf(p)) {
+      if (a.base && a.occupants.some((o) => o.faction !== a.base)) {
+        log(next, { msg: `base of ${a.base} destroyed in ${a.id}` });
+        a.base = undefined;
+      }
+      if (a.installation && a.occupants.some((o) => o.faction !== a.installation!.faction)) {
+        log(next, { msg: `${a.installation.faction}'s installation destroyed in ${a.id}` });
+        a.installation = undefined;
+      }
+    }
+  }
+  const baseOn = (seat: FactionId, planetId: string) => {
+    const p = next.planets[planetId];
+    return !!p && areasOf(p).some((a) => a.base === seat);
+  };
+  for (const r of next.routes) {
+    const kept = r.transports.filter((t) => transportsImmune(next, t) || baseOn(t, r.a) || baseOn(t, r.b));
+    for (const t of r.transports.filter((x) => !kept.includes(x))) log(next, { seat: t, msg: `transport on ${r.a} ↔ ${r.b} destroyed (no friendly base on either planet)` });
+    if (kept.length !== r.transports.length) r.transports = r.transports.filter((t) => kept.includes(t));
+  }
+  const planetOf = new Map<string, string>();
+  for (const p of Object.values(next.planets)) for (const a of areasOf(p)) planetOf.set(a.id, p.id);
+  // 2. Lose Resource Cards: no base on the card's planet, or an enemy unit or base in its area.
+  // "If there are any workers present on a Resource card when it is lost, those workers are
+  // immediately destroyed." Depleted cards are already out of the game.
+  for (const seat of next.turnOrder) {
+    const f = next.factions[seat]!;
+    for (const [areaId, c] of Object.entries(f.resourceCards)) {
+      if (c.depletion === 'depleted') continue;
+      const pid = planetOf.get(areaId);
+      const area = pid ? next.planets[pid]!.areas[areaId] : undefined;
+      const enemyThere = !!area && (area.occupants.some((o) => o.faction !== seat) || (area.base !== undefined && area.base !== seat));
+      if (pid && baseOn(seat, pid) && !enemyThere) continue;
+      delete f.resourceCards[areaId];
+      if (c.workers > 0) {
+        f.unavailableWorkers = Math.max(0, f.unavailableWorkers - c.workers);
+        log(next, { seat, msg: `${c.workers} worker(s) on the lost Resource card ${areaId} are destroyed` });
+      }
+      log(next, { seat, msg: `loses the Resource card for ${areaId}` });
+    }
+  }
+  // 3. Gain Resource Cards: "For each planet on which a player has a base, he gains the Resource
+  // card for every friendly area on that planet ... If a player is the only player on the planet
+  // with a base, he also takes the Resource card for each empty area on the planet." A card for a
+  // partially depleted area is gained with that side faceup; a depleted area has no card left.
+  const held = (areaId: string) => next.turnOrder.some((x) => { const c = next.factions[x]!.resourceCards[areaId]; return !!c && c.depletion !== 'depleted'; });
+  for (const seat of next.turnOrder) {
+    const f = next.factions[seat]!;
+    if (f.eliminated) continue;
+    for (const p of Object.values(next.planets)) {
+      if (!baseOn(seat, p.id)) continue;
+      const soleBase = areasOf(p).every((a) => !a.base || a.base === seat);
+      for (const a of areasOf(p)) {
+        if ((a.yields !== 'minerals' && a.yields !== 'gas') || a.depletion === 'depleted' || held(a.id)) continue;
+        const friendly = isFriendly(a, seat);
+        const empty = a.occupants.length === 0 && !a.base;
+        if (!friendly && !(empty && soleBase)) continue;
+        f.resourceCards[a.id] = { areaId: a.id, type: a.yields, capacity: a.amount, workers: 0, depletion: a.depletion ?? 'none', permanent: false };
+        log(next, { seat, msg: `gains the Resource card for ${a.id}` });
+      }
+    }
+  }
+}
+
 function* regroupSteps(next: GameState, decisions: RegroupDecisions | undefined, isInteractive: (seat: FactionId) => boolean): Generator<PendingChoice, GameState, unknown> {
   const ask = makeAsk(decisions, isInteractive);
   next.phase = 'regrouping';
@@ -4148,7 +4334,8 @@ function* regroupSteps(next: GameState, decisions: RegroupDecisions | undefined,
   // Progressive Strategy / Industrial Strategy / Specialized Strategy (Strategy Event cards,
   // "At the start of each Regrouping Phase"): resolved here, before the rest of the phase's own
   // steps, matching their printed trigger timing. Each "may"/"choose" is the player's decision.
-  for (const seat of next.turnOrder) {
+  // Simultaneous triggers resolve "in clockwise order from the first player" (p.31).
+  for (const seat of rotateSeats(next.turnOrder, next.firstPlayer)) {
     const f = next.factions[seat]!;
     if (f.eliminated) continue;
     if (f.eventCardsInPlay.includes('event-progressive-strategy') && next.eventDraw.length > 0) {
@@ -4193,20 +4380,8 @@ function* regroupSteps(next: GameState, decisions: RegroupDecisions | undefined,
       if (added > 0) log(next, { seat, msg: `Specialized Strategy adds ${added} Combat card(s) to hand` });
     }
   }
-  // 1. Destroy enemy bases (and installations — "destroyed in the same manner as bases",
-  // sc_bw_rules.pdf.txt "Installations" p.9) sharing an area with enemy units.
-  for (const p of Object.values(next.planets)) {
-    for (const a of areasOf(p)) {
-      if (a.base && a.occupants.some((o) => o.faction !== a.base)) {
-        log(next, { msg: `base of ${a.base} destroyed in ${a.id}` });
-        a.base = undefined;
-      }
-      if (a.installation && a.occupants.some((o) => o.faction !== a.installation!.faction)) {
-        log(next, { msg: `${a.installation.faction}'s installation destroyed in ${a.id}` });
-        a.installation = undefined;
-      }
-    }
-  }
+  regroupBasesTransportsAndResources(next);
+  applyContinuousChecks(next);
 
   // 4. Retrieve workers.
   for (const f of Object.values(next.factions)) {
@@ -4229,21 +4404,13 @@ function* regroupSteps(next: GameState, decisions: RegroupDecisions | undefined,
     for (const a of areasOf(p)) {
       const cp = (a.yields === 'conquest' ? a.amount : 0) + (a.specialConquest ?? 0);
       if (cp === 0) continue;
-      const owner = a.base ?? a.occupants[0]?.faction;
-      if (owner && a.occupants.every((o) => o.faction === owner)) {
-        next.factions[owner]!.conquest += cp;
-      }
+      // Controlled = friendly and free of enemies; an installation alone grants control (BW p.9).
+      const owner = next.turnOrder.find((seat) => !next.factions[seat]!.eliminated && controlsArea(a, seat));
+      if (owner) next.factions[owner]!.conquest += cp;
     }
   }
 
-  // Eliminations.
-  for (const seat of next.turnOrder) {
-    const f = next.factions[seat]!;
-    if (!f.eliminated && isEliminated(next, seat)) {
-      f.eliminated = true;
-      log(next, { seat, msg: `eliminated` });
-    }
-  }
+  applyContinuousChecks(next);
 
   // "Destiny" (Leadership, Aldaris Stage III): "The 'Check for Special Victory' and 'Check for
   // Normal Victory' steps of this Regrouping Phase are skipped."
@@ -4304,8 +4471,12 @@ function* regroupSteps(next: GameState, decisions: RegroupDecisions | undefined,
   yield* leadershipRegroupEnd(next, ask);
 
   // 10. Pass first player, advance round, back to planning.
+  // "passes it to the player on his left" — eliminated players no longer take part.
   const i = next.turnOrder.indexOf(next.firstPlayer);
-  next.firstPlayer = next.turnOrder[(i + 1) % next.turnOrder.length]!;
+  for (let k = 1; k <= next.turnOrder.length; k++) {
+    const cand = next.turnOrder[(i + k) % next.turnOrder.length]!;
+    if (!next.factions[cand]!.eliminated) { next.firstPlayer = cand; break; }
+  }
   next.round += 1;
   next.phase = 'planning';
   return next;

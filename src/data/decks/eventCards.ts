@@ -35,6 +35,8 @@ export interface EventCardDef {
   copies: number;
   category: 'strategy' | 'action' | 'unique';
   placement: EventPlacement;
+  /** 'bw': one of the 7 Event cards Brood War adds (sc_bw_rules.pdf.txt:34); never in a base game. */
+  expansion: 'base' | 'bw';
   text: string;
   meta: Meta;
 }
@@ -66,6 +68,8 @@ const ROWS: Row[] = [
   ['Refinery Bombardment', 1, 2, 'action', 'immediate',
     'Choose one resource-providing area. If the resource is partially depleted, deplete it. If the resource is undepleted, partially deplete it.'],
   ['Retreat', 1, 2, 'action', 'play-area',
+    'Place in your play area. Discard at the start of a battle: The battle is canceled and no cards are drawn. Move all of your units from the area into one friendly or empty area on the same planet. Units in excess of the unit limit are destroyed.'],
+  ['Retreat', 2, 2, 'action', 'play-area',
     'Place in your play area. Discard at the start of a battle: The battle is canceled and no cards are drawn. Move all of your units from the area into one friendly or empty area on the same planet. Units in excess of the unit limit are destroyed.'],
   ['Scouting Party', 1, 2, 'action', 'immediate',
     'Immediately gain the following units in one friendly or empty area. 2 free Marines OR 2 free Zerglings OR 1 free Zealot.'],
@@ -137,9 +141,23 @@ const ROWS: Row[] = [
     'Strategy. Place in your play area. You may use each of your special orders each Planning Phase (no matter how many R&D modules you have). You must discard this card if you execute another Strategy Event card.'],
 ];
 
+// The 7 Brood War Event cards (+3 Stage I / +3 Stage II / +1 Stage III vs. the base 25/25/20).
+// The rulebook names three ("No Leadership Cards" option, sc_bw_rules.pdf.txt:678-681); the other
+// four are the only ones using Brood War-only components: the special order pool (Desperate
+// Measures), resource tokens + Brood War technologies (Encrypted Data Chip: Restoration;
+// Xel'Naga Artifact: Maelstrom) and the Defend order (Fortified Position).
+const BW_EVENTS = new Set(['Subtle Planning', 'Desperate Measures', 'Encrypted Data Chip',
+  'Heroic Strategy', 'Fortified Position', "Xel'Naga Artifact", 'Inspiring Leadership']);
+
+// "Retreat" is printed in both Stage I and Stage II (VASSAL: "Retreat.png" / "Retreat Stage 2.png");
+// the Stage II printing gets its own id so its stage is tracked correctly.
 export const EVENT_CARDS: EventCardDef[] = ROWS.map(([name, stage, copies, category, placement, text], i) => ({
-  id: `event-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-  name, stage, copies, category, placement, text, meta: REF,
+  id: `event-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+    + (ROWS.slice(0, i).some((r) => r[0] === name) ? `-stage-${stage}` : ''),
+  name, stage, copies, category, placement, text, expansion: BW_EVENTS.has(name) ? 'bw' : 'base', meta: REF,
 }));
+
+/** Both printings of "Retreat" (identical text, Stage I and Stage II). */
+export const RETREAT_EVENT_IDS: readonly string[] = EVENT_CARDS.filter((c) => c.name === 'Retreat').map((c) => c.id);
 
 export const EVENT_CARDS_BY_ID = new Map(EVENT_CARDS.map((c) => [c.id, c]));

@@ -32,6 +32,7 @@ const SEED = process.env.SEED ? Number(process.env.SEED) : undefined;
 const CONCURRENCY = Number(process.env.CONCURRENCY ?? 2);
 const LOCAL_BUDGET_MS = Number(process.env.LOCAL_BUDGET_MS ?? 15 * 60_000);
 const ONLINE_BUDGET_MS = Number(process.env.ONLINE_BUDGET_MS ?? 40 * 60_000);
+const TRACE = !!process.env.TRACE;
 const FILTER = (process.env.SCENARIOS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
@@ -273,9 +274,24 @@ async function runScenario(browser, sc) {
     const budget = sc.online ? ONLINE_BUDGET_MS : LOCAL_BUDGET_MS;
     const deadline = Date.now() + budget;
     let lastSig = ''; let same = 0; let lastRound = 0; let syncFails = 0; const roundsSeen = [];
+    // TRACE=1: dump the full engine state + a screenshot of every player at each round/phase change,
+    // for an offline turn-by-turn rules audit (docs/qa).
+    const traceDir = path.join(SHOT_DIR, `${sc.id}-trace`); let lastPhaseKey = '';
+    if (TRACE) fs.mkdirSync(traceDir, { recursive: true });
+    const trace = async (tag) => {
+      const g = await tryOr(lead.page.evaluate(() => window.__sctbg?.game ?? null), null);
+      if (!g) return;
+      const key = `r${String(g.round).padStart(2, '0')}-${g.phase}${tag ? `-${tag}` : ''}`;
+      fs.writeFileSync(path.join(traceDir, `${key}.json`), JSON.stringify(g));
+      for (const p of players) await tryOr(p.page.screenshot({ path: path.join(traceDir, `${key}-${p.seat}.png`) }), null);
+    };
     while (Date.now() < deadline) {
       const snaps = await Promise.all(players.map((p) => snapshot(p.page)));
-      if (snaps[0].gameOver) break;
+      if (TRACE) {
+        const k = `${snaps[0].round}-${await tryOr(lead.page.evaluate(() => window.__sctbg?.game?.phase), '')}`;
+        if (k !== lastPhaseKey) { lastPhaseKey = k; await trace(''); }
+      }
+      if (snaps[0].gameOver) { if (TRACE) await trace('final'); break; }
       if (!snaps[0].play) throw new Error('host/local left the play screen');
       // New round on the host: every client must converge on the identical engine state.
       if (snaps[0].round !== lastRound) {
@@ -336,7 +352,9 @@ async function runScenario(browser, sc) {
         c.record('Free-for-all: the winner is one of the seats', w.length >= 1 && w.every((f) => sc.seats.includes(f)), w.join(' + '));
       }
       const banner = ((await lead.page.locator('.game-over-banner').textContent()) ?? '').trim();
-      c.record('Game-over banner names the engine winner', w.every((f) => banner.includes(f)), banner);
+      const title = ((await lead.page.locator('.game-over-banner__title').textContent()) ?? '').trim();
+      c.record('Game-over banner names the engine winner', w.every((f) => title.includes(LEADER[f] ?? f)), title);
+      c.record('Game-over banner lists the final standing of every faction', sc.seats.every((f) => banner.includes(LEADER[f] ?? f)), banner);
       for (const p of players.slice(1)) {
         const b = await tryOr(p.page.locator('.game-over-banner').waitFor({ timeout: 10_000 }).then(() => p.page.locator('.game-over-banner').textContent()), '');
         c.record(`Online: ${p.seat} sees the same game-over banner`, (b ?? '').trim() === banner, (b ?? '').trim());

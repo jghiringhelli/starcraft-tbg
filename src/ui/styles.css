@@ -106,7 +106,13 @@ button.ghost { background: transparent; }
 
 /* ---- Play screen ---- */
 .play-main { display: grid; grid-template-columns: 240px 1fr 280px; gap: 1rem; align-items: start; }
-.game-over-banner { background: #2a2410; border-bottom: 2px solid var(--accent); padding: 0.6rem 1.25rem; font-weight: 600; }
+.game-over-banner { background: #2a2410; border-bottom: 2px solid var(--accent); padding: 0.6rem 1.25rem; }
+.game-over-banner__title { font-weight: 700; font-size: 1.15rem; margin-bottom: 0.4rem; }
+.game-over-banner__kind { font-weight: 400; font-size: 0.9rem; opacity: 0.85; }
+.game-over-table { border-collapse: collapse; font-size: 0.9rem; }
+.game-over-table th, .game-over-table td { padding: 0.2rem 0.8rem; text-align: left; border-bottom: 1px solid #ffffff22; }
+.game-over-table tr.is-winner td { font-weight: 700; }
+.elimination-banner { display: flex; flex-direction: column; gap: 0.2rem; background: #3a1414; border-bottom: 2px solid #b33; padding: 0.4rem 1.25rem; font-size: 0.9rem; }
 /* "Barras de control" left/right: pinned to the viewport (not the very tall galaxy map's
    scroll height) so faction control panels and the log stay reachable no matter how large the
    force-directed layout grows. */

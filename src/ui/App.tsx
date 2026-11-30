@@ -23,6 +23,7 @@ import { makeFmt } from './labels';
 import CombatWindow, { isCombatChoice } from './CombatWindow';
 import Collapsible from './Collapsible';
 import StandingBar from './StandingBar';
+import GameOverPanel, { EliminationNotices } from './GameOverPanel';
 import StrengthComparison from './StrengthComparison';
 import ColorBlindToggle, { useColorBlindMode } from './ColorBlindToggle';
 import ReferenceLinks from './ReferenceLinks';
@@ -804,11 +805,8 @@ export default function App() {
         <GameMenu onBackToMenu={backToMenu} onDeleteGame={deleteGame} isOnline={net.role !== 'off'} />
       </header>
 
-      {live.winner && (
-        <div className="game-over-banner">
-          🏆 Game over — winner: {Array.isArray(live.winner) ? live.winner.join(', ') : live.winner}
-        </div>
-      )}
+      <GameOverPanel game={live} />
+      <EliminationNotices game={live} />
 
       <div className="top-rail">
         <Collapsible id="standing" icon="🏆" label="Standing" summary={standingSummary} open={isPanelOpen('standing')} onToggle={togglePanel}>

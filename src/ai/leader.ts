@@ -299,10 +299,12 @@ export const makeLeaderAgent = (seedBase: number): AgentFactory => (seat: Factio
     // eligible skirmishes via the agent's own seeded jitter rather than always stacking it on
     // the first eligible one (the old engine default), giving a better chance that more than one
     // skirmish benefits from a support boost.
-    chooseSupportAssignment(_view, _s, _unitType, eligible): number {
-      if (eligible.length <= 1) return eligible[0]!;
+    chooseSupportAssignment(_view, _s, _unitType, eligible, targetable): number {
+      // Only a skirmish whose opposing front-line unit it can target gets its support value.
+      const pool = targetable && targetable.length > 0 ? targetable : eligible;
+      if (pool.length <= 1) return pool[0]!;
       const r = nextRandom(state); state = r.state;
-      return eligible[Math.floor(r.value * eligible.length)]!;
+      return pool[Math.floor(r.value * pool.length)]!;
     },
     chooseBuildUnit(_view, _s, _planetId, candidates: UnitBuildCandidate[]): string {
       return chooseBuildUnit(profile, candidates);

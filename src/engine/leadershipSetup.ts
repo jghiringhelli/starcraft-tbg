@@ -24,10 +24,16 @@ import {
 import { log } from './state';
 import { CATALOG } from '../data/catalog';
 
-export const STARTING_UNITS: Record<string, string[]> = {
-  terran: ['marine', 'marine', 'firebat'],
-  protoss: ['zealot', 'zealot', 'dragoon'],
-  zerg: ['zergling', 'zergling', 'hydralisk'],
+// Core-game starting forces (StarCraft_rules.pdf.txt setup step 7: "The back of each player's
+// Faction Sheet lists the number of units, transports, and workers"). Every sheet lists 1
+// transport. Values per Faction Sheet back; in Brood War the Stage I Leadership card replaces them.
+export const BASE_STARTING_FORCES: Record<string, { units: string[]; workers: number }> = {
+  raynor: { units: ['marine', 'marine', 'firebat', 'vulture'], workers: 8 },
+  mengsk: { units: ['marine', 'marine', 'firebat', 'ghost'], workers: 8 },
+  tassadar: { units: ['zealot', 'zealot', 'zealot'], workers: 8 },
+  aldaris: { units: ['zealot', 'zealot', 'dragoon'], workers: 7 },
+  overmind: { units: ['zergling', 'zergling', 'zergling', 'zergling', 'hydralisk'], workers: 8 },
+  kerrigan: { units: ['zergling', 'zergling', 'zergling', 'zergling', 'hydralisk', 'hydralisk'], workers: 7 },
 };
 
 export const COVERT_OPERATIONS_ID = 'leadership-raynor-covert-operations';
@@ -39,8 +45,8 @@ export function stage1CardFor(mode: Mode, seat: FactionId, pickId?: string): Lea
   return candidates.find((c) => c.id === pickId) ?? pickLeadershipCard(seat, 1);
 }
 
-export function startingUnitTypesFor(card: LeadershipCardDef | undefined, race: string): string[] {
-  return card?.startingUnits ? card.startingUnits.flatMap((u) => Array<string>(u.count).fill(u.unitType)) : STARTING_UNITS[race]!;
+export function startingUnitTypesFor(card: LeadershipCardDef | undefined, seat: FactionId): string[] {
+  return card?.startingUnits ? card.startingUnits.flatMap((u) => Array<string>(u.count).fill(u.unitType)) : BASE_STARTING_FORCES[seat]!.units;
 }
 
 // Sheet-level effects of the chosen Stage I card (no board placement).

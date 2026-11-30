@@ -14,6 +14,7 @@ import { EVENT_CARDS } from '../src/data/decks/eventCards';
 import {
   legalPlanningActions, placeOrder, runExecution, runRegroup, beginExecution, resumeExecution, beginRegroup, moduleCandidates, buildingCandidates,
   nextPlanningSeat, specialCapacityFor, countPlacedOrders, beginPlaceOrder, beginLeadershipSetup, AI_TAKEOVER,
+  orderTokensLeft, regroupBasesTransportsAndResources, legalRetreatDestinations, workersOwned, transportsOwned,
 } from '../src/engine/game';
 import { clone } from '../src/engine/state';
 import { DRAW_FROM_DECK, cardFace, cardIcons, cardMatchesUnit, cardMatchesOccupant } from '../src/engine/cardFace';
@@ -56,6 +57,33 @@ for (const mode of ['base', 'base+bw'] as const) {
   for (const b of blds) levels.set(`${b.race}/${b.buildingType}`, [...(levels.get(`${b.race}/${b.buildingType}`) ?? []), b.level]);
   check(`${mode}: each building type has exactly one token per level 1..n`,
     [...levels.values()].every((ls) => ls.sort().every((l, i) => l === i + 1)));
+}
+// Setup step 9: initial hand of 6 Combat cards (8 for the two Terran factions), both modes.
+for (const mode of ['base', 'base+bw'] as const) {
+  const seats = Object.keys(CATALOG.factions) as FactionId[];
+  let gs = beginGalaxySetup(mode, seats, 7);
+  for (let i = 0; i < 500 && gs.phase !== 'done'; i++) gs = autoResolveGalaxyStep(gs);
+  const st = finalizeGalaxySetup(gs);
+  check(`${mode}: every faction starts with 6 Combat cards (Terran 8), drawn from its deck`,
+    Object.values(st.factions).every((f) => f.hand.length === (f.race === 'terran' ? 8 : 6)
+      && !f.hand.some((c) => f.combatDeck.includes(c))));
+}
+// Setup step 6 / BW "Building the Event Deck": 25/25/20 base cards (+3/+3/+1 Brood War), Stage I
+// and II trimmed per player count with each mode's own table; base never holds a Brood War card.
+{
+  const { buildEventDeck } = await import('../src/engine/setup');
+  const { EVENT_CARDS: EV } = await import('../src/data/decks/eventCards');
+  const stageOf = new Map(EV.map((c) => [c.id, c.stage]));
+  const counts = (d: string[]) => [1, 2, 3].map((n) => d.filter((id) => stageOf.get(id) === n).length).join('/');
+  const expect: [ 'base' | 'base+bw', number, string][] = [
+    ['base', 6, '25/25/20'], ['base', 5, '20/20/20'], ['base', 2, '5/5/20'],
+    ['base+bw', 6, '25/25/21'], ['base+bw', 5, '21/21/21'], ['base+bw', 4, '17/17/21'], ['base+bw', 2, '9/9/21'],
+  ];
+  for (const [mode, n, want] of expect) check(`${mode} ${n}p: Event deck Stage I/II/III = ${want}`, counts(buildEventDeck(mode, n, 11).deck) === want);
+  const bwIds = new Set(EV.filter((c) => c.expansion === 'bw').map((c) => c.id));
+  check('Event deck: exactly 7 Brood War cards, never in a base game', EV.filter((c) => c.expansion === 'bw').reduce((a, c) => a + c.copies, 0) === 7
+    && !buildEventDeck('base', 6, 3).deck.some((id) => bwIds.has(id)));
+  check('Event deck: "Retreat" is in Stage I (x2) and Stage II (x2)', EV.filter((c) => c.name === 'Retreat').map((c) => `${c.stage}x${c.copies}`).join() === '1x2,2x2');
 }
 check('Technology Required Units are never unlocked by a building',
   Object.values(CATALOG.units).filter((u) => u.techRequired).every((u) => Object.values(CATALOG.buildings).every((b) => !b.unlocks.includes(u.type)))
@@ -407,9 +435,12 @@ check('4-player Team Play seating interleaves teams (T,T\',T,T\')', JSON.stringi
     else {
       const { g, planet, source, target } = freshBattle(105);
       g.factions.raynor!.combatDeck = [collCard.id, collCard.id, collCard.id];
+      // Sacrifice destroys a front-line Infested Terran that can attack its opponent, so the
+      // ability is exercised against an air unit (Sacrifice ignored; Infested Terran survives).
       source.occupants.push({ faction: 'raynor', unitType: 'infested-terran' });
-      target.occupants.push({ faction: 'tassadar', unitType: 'zergling' });
+      target.occupants.push({ faction: 'tassadar', unitType: 'scout' });
       target.base = 'tassadar';
+      g.factions.tassadar!.hand = []; g.factions.tassadar!.combatDeck = [];
       let g2 = placeOrder(g, 'raynor', { type: 'placeOrder', planet: planet.id, kind: 'mobilize', special: false });
       g2 = runExecution(g2, { mobilize: { raynor: () => target.id } });
       const baseGone = g2.planets[planet.id]!.areas[target.id]!.base !== 'tassadar';
@@ -1511,8 +1542,8 @@ check('4-player Team Play seating interleaves teams (T,T\',T,T\')', JSON.stringi
     return g2.planets[planet.id]!.areas[target.id]!;
   }
   const withoutTech = conquerBattle(801, false);
-  check('without Infest Command Center, the conquered base simply falls to neutral (baseline)',
-    withoutTech.base === undefined && withoutTech.installation === undefined);
+  check('without Infest Command Center, the conquered base stays until Regrouping step 1 (baseline)',
+    withoutTech.base === 'raynor' && withoutTech.installation === undefined);
   const withTech = conquerBattle(802, true);
   check('Infest Command Center converts the conquered base into an Infested Command Center installation',
     withTech.base === undefined && withTech.installation?.kind === 'infested-command-center' && withTech.installation?.faction === 'overmind');
@@ -2014,7 +2045,7 @@ check('4-player Team Play seating interleaves teams (T,T\',T,T\')', JSON.stringi
   }
   for (const a of Object.values(g.planets[pid]!.areas)) a.strategic = false;
   home!.unitLimit = 10;
-  f.workerPool = 20; f.unavailableWorkers = 0;
+  f.workerPool = 10; f.unavailableWorkers = 0;
   f.resourceCards = { [home!.id]: { areaId: home!.id, type: 'minerals', capacity: 20, workers: 0, depletion: 'none', permanent: false } };
   const kindsSeen: string[] = []; const answers = ['worker', 'transport', 'unit', 'done'];
   let step = 0; let upgradeAsked = 0;
@@ -2033,7 +2064,7 @@ check('4-player Team Play seating interleaves teams (T,T\',T,T\')', JSON.stringi
   });
   const f2 = g2.factions.raynor!;
   check('Build: candidates include workers, transports, units and Done', ['worker', 'transport', 'unit', 'done'].every((k) => kindsSeen.includes(k)));
-  check('Build: player-chosen worker is built', f2.workerPool + f2.unavailableWorkers === 20 + workersBefore + 1);
+  check('Build: player-chosen worker is built', f2.workerPool + f2.unavailableWorkers === 10 + workersBefore + 1);
   check('Build: player-chosen transport is placed', g2.routes.filter((r) => r.transports.includes('raynor')).length === g.routes.filter((r) => r.transports.includes('raynor')).length + 1);
   check('Build: exactly one Marine in the chosen area, then Done stops', marinesIn(g2) === before + 1);
   check('Build: player is asked about building and module and may decline both', upgradeAsked === 2
@@ -3366,6 +3397,8 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
     let g = newGame('base+bw', seatsH, 9960 + i);
     roomy(g, seat);
     stageUp(g, 2, [seat]);
+    // Empty hand: isolates the deck search from the Regroup hand-limit discard.
+    if (card.effect === 'the-norad-ii') { const f0 = g.factions[seat]!; f0.combatDeck.push(...f0.hand); f0.hand = []; }
     const before = clone(g.factions[seat]!);
     g = runRegroup(g, { leadershipCard: pickCards({ [seat]: [id] }) });
     const f = g.factions[seat]!;
@@ -3610,11 +3643,14 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
     // Return to Aiur: up to 8 transports (7 tokens per faction), immune next round.
     const g = newGame('base+bw', ['tassadar', 'overmind'], 9996);
     for (const r of g.routes) r.transports = r.transports.filter((t) => t !== 'tassadar');
-    const routeA = g.routes[0]!; routeA.transports.push('tassadar');
+    // A transport on a route of the base planet survives Regrouping step 1.
+    const homeId = Object.values(g.planets).find((p) => Object.values(p.areas).some((a) => a.base === 'tassadar'))!.id;
+    const idxA = g.routes.findIndex((r) => r.a === homeId || r.b === homeId);
+    g.routes[idxA]!.transports.push('tassadar');
     stageUp(g, 3, ['tassadar'], 2);
     const out = runRegroup(g, {
       leadershipCard: pickCards({ tassadar: ['leadership-tassadar-return-to-aiur'] }),
-      option: optionHook({ tassadar: { 'return-to-aiur-destroy': (o) => o.find((x) => x.id === '0')?.id ?? 'done' } }),
+      option: optionHook({ tassadar: { 'return-to-aiur-destroy': (o) => o.find((x) => x.id === String(idxA))?.id ?? 'done' } }),
     });
     const mine = out.routes.filter((r) => r.transports.includes('tassadar')).length;
     check('Return to Aiur: transports placed up to the 7 transport tokens of the faction (after voluntarily destroying one)',
@@ -4045,8 +4081,9 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
     }
     const out = session.state!;
     const units = Object.values(out.planets[planet.id]!.areas).flatMap((a) => a.occupants.filter((o) => o.faction === 'raynor'));
-    check('Starting units: the human chooses the area of each starting unit', asked === 3);
-    check('Starting units: all stay on the base planet within unit limits', units.length === 3
+    // Raynor's Faction Sheet: 2 Marines, 1 Firebat, 1 Vulture.
+    check('Starting units: the human chooses the area of each starting unit', asked === 4);
+    check('Starting units: all stay on the base planet within unit limits', units.length === 4
       && Object.values(out.planets[planet.id]!.areas).every((a) => a.occupants.length <= a.unitLimit)
       && out.planets[planet.id]!.areas[target]!.occupants.some((o) => o.faction === 'raynor'));
   }
@@ -4393,8 +4430,11 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
       const other = makeLeaderAgent(999);
       const wire = JSON.parse(JSON.stringify(j));
       const r = replayJournal(wire, { ...deps, agentFor: (s) => other(s) });
-      replayOk &&= !r.session.done && JSON.stringify(r.session.working) === JSON.stringify(sess.working)
-        && JSON.stringify(r.session.pendingChoice) === JSON.stringify(sess.pendingChoice);
+      // Canonical comparison: the wire drops undefined-valued keys, so key order may differ.
+      const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => x && typeof x === 'object' && !Array.isArray(x)
+        ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x);
+      replayOk &&= !r.session.done && canon(r.session.working) === canon(sess.working)
+        && canon(r.session.pendingChoice) === canon(sess.pendingChoice);
     }
     while (!sess.done) sess = resumeExecution(sess, AI_TAKEOVER);
     g = runRegroup(sess.state!);
@@ -4403,6 +4443,111 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
   check(`Host migration: a replayed session journal lands on the same state and pending decision (${paused} paused sessions)`, replayOk && paused > 0 && checkedRounds > 0);
 }
 
+// 120. Fidelity audit fixes (core rules setup step 7, Regrouping steps 1-3, components, FAQ).
+{
+  const g = newGame('base', ['raynor', 'kerrigan'], 12001);
+  const r = g.factions.raynor!; const k = g.factions.kerrigan!;
+  const unitsOf = (st: GameState, seat: FactionId) => Object.values(st.planets).flatMap((p) => Object.values(p.areas)).flatMap((a) => a.occupants.filter((o) => o.faction === seat));
+  check('Setup (base): Faction Sheet starting forces — Raynor 2 Marines, Firebat, Vulture, 8 workers',
+    unitsOf(g, 'raynor').map((o) => o.unitType).sort().join() === 'firebat,marine,marine,vulture' && r.workerPool === 8);
+  check('Setup (base): Queen of Blades 4 Zerglings, 2 Hydralisks, 7 workers', unitsOf(g, 'kerrigan').length === 6 && k.workerPool === 7);
+  check('Setup: permanent resources are 4 minerals and 2 gas', r.permanentResources[0].capacity === 4 && r.permanentResources[1].capacity === 2);
+  check('Setup: exactly one starting transport', transportsOwned(g, 'raynor') === 1);
+}
+{
+  // Regrouping step 1: base with an enemy unit in its area falls; transport without a friendly base
+  // on either planet is destroyed. Step 2: the Resource card is lost and its workers destroyed.
+  const g = newGame('base', ['raynor', 'overmind'], 12002);
+  const home = Object.values(g.planets).find((p) => Object.values(p.areas).some((a) => a.base === 'raynor'))!;
+  const baseArea = Object.values(home.areas).find((a) => a.base === 'raynor')!;
+  const resArea = Object.values(home.areas).find((a) => a.id !== baseArea.id && (a.yields === 'minerals' || a.yields === 'gas'))!;
+  for (const a of Object.values(home.areas)) a.occupants = [];
+  baseArea.occupants.push({ faction: 'overmind', unitType: 'zergling' });
+  const card = g.factions.raynor!.resourceCards[resArea.id]!;
+  card.workers = 2; g.factions.raynor!.unavailableWorkers = 2; g.factions.raynor!.workerPool -= 2;
+  const ownedBefore = workersOwned(g.factions.raynor!);
+  regroupBasesTransportsAndResources(g);
+  check('Regroup step 1: a base with enemy units in its area is destroyed', baseArea.base === undefined);
+  check('Regroup step 1: a transport with no friendly base on either planet is destroyed', transportsOwned(g, 'raynor') === 0);
+  check('Regroup step 2: the Resource card is lost and the workers on it are destroyed',
+    !g.factions.raynor!.resourceCards[resArea.id] && workersOwned(g.factions.raynor!) === ownedBefore - 2);
+}
+{
+  // Regrouping step 3: gain the card of a friendly area and of an empty area (sole base owner).
+  const g = newGame('base', ['raynor', 'overmind'], 12003);
+  const home = Object.values(g.planets).find((p) => Object.values(p.areas).some((a) => a.base === 'raynor'))!;
+  const res = Object.values(home.areas).filter((a) => a.yields === 'minerals' || a.yields === 'gas');
+  for (const a of res) delete g.factions.raynor!.resourceCards[a.id];
+  regroupBasesTransportsAndResources(g);
+  check('Regroup step 3: the sole base owner regains every friendly/empty resource area of the planet',
+    res.length > 0 && res.every((a) => !!g.factions.raynor!.resourceCards[a.id]));
+}
+{
+  // Order tokens: 2 standard + 1 special of each kind ("6 standard + 3 special order tokens").
+  const g = newGame('base', ['raynor', 'overmind'], 12004);
+  const pid = Object.keys(g.planets)[0]!;
+  check('Order tokens: 2 standard Build tokens available at start', orderTokensLeft(g, 'raynor', 'build', false) === 2);
+  let g2 = placeOrder(g, 'raynor', { type: 'placeOrder', planet: pid, kind: 'build', special: false });
+  g2 = placeOrder(g2, 'raynor', { type: 'placeOrder', planet: pid, kind: 'build', special: false });
+  check('Order tokens: a third standard Build order is not offered', orderTokensLeft(g2, 'raynor', 'build', false) === 0
+    && !legalPlanningActions(g2, 'raynor').some((a) => a.type === 'placeOrder' && a.kind === 'build' && !a.special));
+}
+{
+  // Components: 15 worker tokens.
+  const g = newGame('base+bw', ['raynor', 'overmind'], 12005);
+  g.factions.raynor!.workerPool = 15; g.factions.raynor!.unavailableWorkers = 0;
+  g.factions.raynor!.eventCardsHeld = ['event-rich-vein'];
+  const out = runRegroup(g);
+  check('Components: Rich Vein cannot exceed the 15 worker tokens', workersOwned(out.factions.raynor!) === 15);
+}
+{
+  // FAQ errata: the Special Order Pool ignores strategic areas (modules only).
+  const g = newGame('base+bw', ['raynor', 'overmind'], 12006);
+  const a = Object.values(Object.values(g.planets)[0]!.areas)[0]!;
+  a.strategic = true;
+  a.occupants = [{ faction: 'raynor', unitType: 'marine' }]; a.base = undefined; a.installation = undefined;
+  check('Special Order Pool: strategic areas do not raise the pool capacity (FAQ errata)', specialCapacityFor(g, 'raynor') === 0);
+}
+{
+  // FAQ: two "The End Draws Near" — both are played, the benefit is gained once, the rest discarded.
+  const g = newGame('base+bw', ['raynor', 'overmind'], 12007);
+  const end = EVENT_CARDS.filter((c) => c.placement === 'common-play-area');
+  if (end.length === 0) check('found "The End Draws Near"', false);
+  else {
+    g.factions.raynor!.eventCardsHeld = [end[0]!.id, end[0]!.id, 'event-rich-vein'];
+    const cp = g.factions.raynor!.conquest; const ends = g.endDrawsNear;
+    const out = runRegroup(g);
+    check('The End Draws Near ×2: both played, +1 conquest point once, other Event cards discarded',
+      out.endDrawsNear === ends + 2 && out.factions.raynor!.conquest - cp <= 1 + 0
+      && out.factions.raynor!.eventCardsHeld.length === 0 && workersOwned(out.factions.raynor!) === workersOwned(g.factions.raynor!));
+  }
+}
+
+{
+  // Research: drawing the 3 Combat cards is optional (p.23 "Draw Three Combat Cards (optional)").
+  const g = newGame('base', ['raynor', 'overmind'], 12008);
+  const pid = Object.values(g.planets).find((p) => Object.values(p.areas).some((a) => a.base === 'raynor'))!.id;
+  const hand = g.factions.raynor!.hand.length;
+  let g2 = placeOrder(g, 'raynor', { type: 'placeOrder', planet: pid, kind: 'research', special: false });
+  g2 = runExecution(g2, { option: { raynor: (_s: unknown, ctx: string) => (ctx === 'research-combat-draw' ? 'skip' : undefined) } } as never);
+  check('Research: the player may decline to draw the 3 Combat cards', g2.factions.raynor!.hand.length === hand);
+  // "If a player ever draws the last card ... he must immediately shuffle" the discards.
+  const g3 = newGame('base', ['raynor', 'overmind'], 12009);
+  const f = g3.factions.raynor!;
+  f.combatDiscard = [...f.combatDeck.slice(3)]; f.combatDeck = f.combatDeck.slice(0, 3);
+  let g4 = placeOrder(g3, 'raynor', { type: 'placeOrder', planet: Object.values(g3.planets).find((p) => Object.values(p.areas).some((a) => a.base === 'raynor'))!.id, kind: 'research', special: false });
+  g4 = runExecution(g4, { research: { raynor: () => undefined } } as never);
+  check('Combat deck: drawing the last card reshuffles the discard pile immediately',
+    g4.factions.raynor!.combatDeck.length > 0 && g4.factions.raynor!.combatDiscard.length === 0);
+}
+{
+  // Two navigation routes to the same planet must not list its areas twice as retreat destinations.
+  const g = newGame('base', ['raynor', 'overmind'], 12010);
+  const [p1, p2] = Object.keys(g.planets);
+  g.routes.push({ id: 'dup-1', a: p1!, b: p2!, transports: ['raynor'] } as never, { id: 'dup-2', a: p1!, b: p2!, transports: ['raynor'] } as never);
+  const ids = legalRetreatDestinations(g, 'raynor', p1!, '').map((c) => c.areaId);
+  check('Retreat destinations are unique when two routes link the same planets', ids.length === new Set(ids).size);
+}
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
 

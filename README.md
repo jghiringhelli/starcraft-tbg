@@ -6,6 +6,10 @@ changes some core rules; each mode follows its own rulebook). Built **spec-first
 Generative Specification discipline — read [`SPEC.md`](SPEC.md); every subsystem is a bounded doc
 under [`docs/spec/`](docs/spec/).
 
+> **Status: public beta, spare-time project.** Complete games play end to end (solo, teams, online),
+> but rules fidelity is still being refined. If you know the board game, your bug reports are the
+> most valuable contribution — please quote the rulebook/FAQ page when something deviates.
+
 **Play:** https://jghiringhelli.github.io/starcraft-tbg/ · **Report a bug:** in-game “🐞 Report a bug”
 or [open an issue](https://github.com/jghiringhelli/starcraft-tbg/issues/new) — see
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -35,6 +39,16 @@ placeholders.
   the game until it reloads. After an abrupt host loss the game code may stay reserved up to ~60 s
   before a client can take over (it retries automatically).
 - The AI is heuristic (per-leader profiles + a planner); it plays legally but is not expert-level.
+
+### Known rules gaps (help welcome)
+- Force mining is resolved automatically (prefers fresh resource cards) instead of asking the player.
+- Building costs of the core-only buildings use placeholder values (component scans pending).
+- Brood War per-area unit-type icon limits and the assist-module exemption during retreat/overflow
+  are not yet verified against the components.
+- Units destroyed to pay a build cost may currently include units built in the same order.
+- Setup placement happens at the start of round 1 Planning and is not logged; a Mobilize order with
+  no effect is not logged.
+- Board area labels are small; some UI text needs polish.
 
 ## Develop
 This repo expects [`boardgame-kit`](https://github.com/jghiringhelli/boardgame-kit) cloned next to

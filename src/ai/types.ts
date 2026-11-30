@@ -33,7 +33,7 @@ export interface Agent {
   // Owner-chooses which skirmish a leftover supporting unit joins (attacker assigns first, then
   // defender). Returns one of `eligibleSkirmishIndices`; falls back to the first eligible index
   // if absent or invalid.
-  chooseSupportAssignment?(view: SeatView, seat: FactionId, unitType: string, eligibleSkirmishIndices: number[]): number;
+  chooseSupportAssignment?(view: SeatView, seat: FactionId, unitType: string, eligibleSkirmishIndices: number[], targetableSkirmishIndices?: number[]): number;
   // Choose which unit type to build in a Build order's step-1 unit slot. Optional: if absent
   // (or it returns a type not in candidates), the engine falls back to the cheapest affordable
   // candidate (see engine/game.ts::resolveBuild).

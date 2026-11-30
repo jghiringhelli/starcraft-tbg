@@ -9,7 +9,7 @@ import type { GameState } from '../engine/types';
 import { CATALOG } from '../engine/index';
 import { factionPortrait } from '../assets/art';
 import ExecutionDecisionPanel from './ExecutionDecisionPanel';
-import type { Fmt } from './labels';
+import { orderTokensSummary, type Fmt } from './labels';
 
 const KIND_LABEL: Record<string, string> = {
   mobilize: 'Mobilize', mobilizeMove: 'Mobilize', buildUnit: 'Build', buildUpgrade: 'Build',
@@ -84,7 +84,7 @@ export default function DecisionDialog({ choice, game, fmt, locked, onAnswer }: 
             <span title="Mineral capacity on your resource cards">💎 {minerals}</span>
             <span title="Gas capacity on your resource cards">🟢 {gas}</span>
             <span title="Combat cards in hand">🂠 {f.hand.length}</span>
-            <span title="Order tokens left">📋 {f.orders.standardAvail}/{f.orders.specialAvail}★</span>
+            <span title="Order tokens left per kind: standard + special (★)">📋 {orderTokensSummary(game, seat)}</span>
             <span title="Conquest points">🏆 {f.conquest}</span>
           </div>
         )}

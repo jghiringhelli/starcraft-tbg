@@ -30,7 +30,7 @@ export function agentDecisions(
     mobilizeMove: hooks<'mobilizeMove'>((a) => a.chooseMobilizeMove && ((seat, planetId, ctx) => a.chooseMobilizeMove!(view, seat, planetId, ctx))),
     combat: hooks<'combat'>((a) => a.chooseCombatCard && ((seat, unitType, c) => a.chooseCombatCard!(view, seat, unitType, c))),
     combatPairing: hooks<'combatPairing'>((a) => a.chooseSkirmishPairing && ((seat, ctx) => a.chooseSkirmishPairing!(view, seat, ctx))),
-    combatSupport: hooks<'combatSupport'>((a) => a.chooseSupportAssignment && ((seat, t, e) => a.chooseSupportAssignment!(view, seat, t, e))),
+    combatSupport: hooks<'combatSupport'>((a) => a.chooseSupportAssignment && ((seat, t, e, tg) => a.chooseSupportAssignment!(view, seat, t, e, tg))),
     buildUnit: hooks<'buildUnit'>((a) => a.chooseBuildUnit && ((seat, planetId, c) => a.chooseBuildUnit!(view, seat, planetId, c))),
     retreatTarget: hooks<'retreatTarget'>((a) => a.chooseRetreatTarget && ((seat, ctx, c) => a.chooseRetreatTarget!(view, seat, ctx, c))),
     option: hooks<'option'>((a) => a.chooseOption && ((seat, context, options) => a.chooseOption!(view, seat, context, options))),
