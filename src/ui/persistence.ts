@@ -5,6 +5,7 @@
 // re-sync from the host's broadcast state instead, which stays the single
 // source of truth for an online game.
 import type { FactionId, GameState } from '../engine/types';
+import { techIdOfCopy } from '../data/decks/technologyCards';
 
 const SAVE_KEY = 'starcraft-tbg.save.v1';
 const SCHEMA = 1;
@@ -45,6 +46,8 @@ export function loadSavedGame(): SavedGame | null {
   try {
     const env = JSON.parse(raw) as SaveEnvelope;
     if (env.schema !== SCHEMA || !env.state || !env.humanSeat) return null;
+    // Saves from before Technology decks held one entry per physical copy are not resumable.
+    if (Object.values(env.state.factions ?? {}).some((f) => f.technologyDeck?.some((id) => !techIdOfCopy(id)))) return null;
     return { humanSeat: env.humanSeat, state: env.state };
   } catch { return null; }
 }

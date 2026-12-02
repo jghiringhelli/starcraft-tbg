@@ -26,6 +26,10 @@ export const FACTION_COLOR: Record<string, string> = {
   kerrigan: 'var(--color-kerrigan)', overmind: 'var(--color-overmind)',
 };
 
+// Z-axis route pairs are told apart by a printed color + number (rules p.6: "each with the same
+// color arrow and matching printed number"); the color is unrelated to any faction's color.
+const Z_AXIS_COLORS = ['#f2c14e', '#4ecdf2', '#f2784e', '#a6f24e', '#f24ec8', '#e8e8e8'];
+
 const YIELD_ICON: Record<string, string> = { minerals: '⛏️', gas: '💨', conquest: '🏆', none: '⬡' };
 
 export const ORDER_ICON: Record<string, string> = { build: '🔨', mobilize: '⚔️', research: '🔬', defend: '🛡️' };
@@ -508,30 +512,75 @@ export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selecta
           }}
         >
         <svg className="galaxy-routes" aria-hidden="true" width={mapWidth} height={mapHeight}>
-          {game.routes.map((r) => {
-            const a = rects[r.a]; const b = rects[r.b];
-            if (!a || !b) return null;
-            const ax = a.x + a.w / 2; const ay = a.y + a.h / 2;
-            const bx = b.x + b.w / 2; const by = b.y + b.h / 2;
-            const owners = r.transports;
-            const stroke = r.kind === 'zaxis' ? '#a24fd6' : '#5a6b8c';
-            return (
-              <g key={r.id}>
-                <line
-                  x1={ax} y1={ay} x2={bx} y2={by}
-                  stroke={stroke}
-                  strokeWidth={r.kind === 'zaxis' ? 2 : 1.5}
-                  strokeDasharray={r.kind === 'zaxis' ? '6 4' : undefined}
-                  opacity={0.65}
-                />
-                {owners.length > 0 && (
-                  <circle cx={(ax + bx) / 2} cy={(ay + by) / 2} r={5} fill={FACTION_COLOR[owners[0]!] ?? '#888'} opacity={0.9}>
-                    <title>{`transport: ${owners.join(', ')}`}</title>
-                  </circle>
-                )}
-              </g>
-            );
-          })}
+          {(() => {
+            // Parallel routes between the same two planets (a z-axis may join already-adjacent
+            // planets — FAQ "Can Z-Axis navigation routes be placed on two planets that are
+            // already adjacent? Yes") are bowed apart so each stays visible.
+            const pairKey = (r: { a: string; b: string }) => [r.a, r.b].sort().join('|');
+            const byPair = new Map<string, string[]>();
+            for (const r of game.routes) byPair.set(pairKey(r), [...(byPair.get(pairKey(r)) ?? []), r.id]);
+            const zNumber = new Map(game.routes.filter((r) => r.kind === 'zaxis').map((r, i) => [r.id, i + 1]));
+            // Exit point of a center-to-center segment from a card's box, as a fraction of its length.
+            const exitT = (rc: Rect, dx: number, dy: number) =>
+              Math.min(Math.abs(dx) > 1e-6 ? (rc.w / 2) / Math.abs(dx) : 1, Math.abs(dy) > 1e-6 ? (rc.h / 2) / Math.abs(dy) : 1);
+            return game.routes.map((r) => {
+              const a = rects[r.a]; const b = rects[r.b];
+              if (!a || !b) return null;
+              const ax = a.x + a.w / 2; const ay = a.y + a.h / 2;
+              const bx = b.x + b.w / 2; const by = b.y + b.h / 2;
+              const dx = bx - ax; const dy = by - ay; const len = Math.hypot(dx, dy) || 1;
+              const siblings = byPair.get(pairKey(r))!;
+              const k = siblings.indexOf(r.id);
+              const sign = r.a < r.b ? 1 : -1; // same bow direction whatever the route's a/b order
+              const bow = (k - (siblings.length - 1) / 2) * 56 * sign;
+              const cx = (ax + bx) / 2 - (dy / len) * bow; const cy = (ay + by) / 2 + (dx / len) * bow;
+              const at = (t: number) => ({
+                x: (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx,
+                y: (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by,
+              });
+              const mid = at(0.5);
+              const owners = r.transports;
+              const z = zNumber.get(r.id);
+              const zColor = z ? Z_AXIS_COLORS[(z - 1) % Z_AXIS_COLORS.length]! : undefined;
+              const stroke = zColor ?? '#7d8fb3';
+              const ta = Math.min(0.45, exitT(a, dx, dy) + 16 / len);
+              const tb = Math.max(0.55, 1 - exitT(b, dx, dy) - 16 / len);
+              const major = at(ta); const minor = at(tb);
+              const routeTitle = `${z ? `Z-axis route Z${z}` : 'Navigation route'}: ${game.planets[r.a]?.name ?? r.a} ↔ ${game.planets[r.b]?.name ?? r.b}`
+                + (owners.length ? ` — transports: ${owners.map((o) => CATALOG.factions[o]?.leader ?? o).join(', ')}` : ' — no transports');
+              const chipW = 22; const startX = mid.x - (owners.length * (chipW + 3) - 3) / 2;
+              return (
+                <g key={r.id} className={`galaxy-route ${z ? 'galaxy-route--zaxis' : ''}`}>
+                  <title>{routeTitle}</title>
+                  <path
+                    d={`M ${ax} ${ay} Q ${cx} ${cy} ${bx} ${by}`}
+                    fill="none" stroke={stroke}
+                    strokeWidth={z ? 3 : 2.5}
+                    strokeDasharray={z ? '9 6' : undefined}
+                    opacity={0.8}
+                  />
+                  {z && (
+                    <>
+                      <g className="zaxis-end zaxis-end--major" transform={`translate(${major.x} ${major.y})`}>
+                        <circle r={13} fill={zColor} stroke="#0b0f18" strokeWidth={2} />
+                        <text textAnchor="middle" dy="4" fontSize="11" fontWeight="700" fill="#0b0f18">Z{z}</text>
+                      </g>
+                      <g className="zaxis-end zaxis-end--minor" transform={`translate(${minor.x} ${minor.y})`}>
+                        <circle r={10} fill={owners.length ? '#d63c3c' : zColor} stroke={zColor} strokeWidth={2} />
+                        <text textAnchor="middle" dy="3.5" fontSize="9" fontWeight="700" fill={owners.length ? '#fff' : '#0b0f18'}>{owners.length ? '!' : `${z}`}</text>
+                      </g>
+                    </>
+                  )}
+                  {owners.map((o, i) => (
+                    <g key={o} className="route-transport" transform={`translate(${startX + i * (chipW + 3)} ${mid.y - 9})`}>
+                      <rect width={chipW} height={18} rx={4} fill={FACTION_COLOR[o] ?? '#888'} stroke="#0b0f18" strokeWidth={1.5} />
+                      <text x={chipW / 2} y={13} textAnchor="middle" fontSize="12">🚀</text>
+                    </g>
+                  ))}
+                </g>
+              );
+            });
+          })()}
         </svg>
         {Object.values(game.planets).map((planet) => {
           const art = planetArt(planet.id);

@@ -14,7 +14,7 @@ import type { GalaxySetupState, GalaxyAction } from '../engine/galaxySetup';
 import { beginGalaxySetup, currentGalaxyActor, autoResolveGalaxyStep, finalizeGalaxySetup, applyGalaxyAction } from '../engine/galaxySetup';
 import BoardPanel, { FACTION_COLOR, ORDER_ICON } from './BoardPanel';
 import BugReportButton from './BugReport';
-import FactionPanel from './FactionPanel';
+import { PlayerDashboard, PublicFactionPanel } from './PlayerDashboard';
 import ResearchBrowser from './ResearchBrowser';
 import LogPanel from './LogPanel';
 import PlanningControls from './PlanningControls';
@@ -91,6 +91,13 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState<Record<string, boolean>>({});
   const isPanelOpen = (key: string) => panelOpen[key] ?? true;
   const togglePanel = (key: string) => setPanelOpen((m) => ({ ...m, [key]: !isPanelOpen(key) }));
+
+  // Left rail width: hidden / normal (one column) / wide (the 2x2 player dashboard matrix).
+  const [railSize, setRailSize] = useState<'min' | 'normal' | 'wide'>(() => {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem('sctbg-rail') : null;
+    return v === 'min' || v === 'normal' || v === 'wide' ? v : 'wide';
+  });
+  useEffect(() => { try { localStorage.setItem('sctbg-rail', railSize); } catch { /* private mode */ } }, [railSize]);
 
   // Colorblind-friendly palette toggle
   const [colorblindMode, setColorblindMode] = useColorBlindMode();
@@ -825,25 +832,54 @@ export default function App() {
         )}
       </div>
 
-      <main className="app-main play-main">
-        <aside className="sidebar">
-          {live.turnOrder.map((fid) => {
-            const f = live.factions[fid]!;
-            const summary = f.eliminated ? 'eliminated' : `conquest ${f.conquest} · workers ${f.workerPool}`;
-            const mine = mySeats.includes(fid);
-            const teamIdx = live.teams?.[fid];
-            const teamLabel = teamIdx !== undefined ? `Team ${String.fromCharCode(65 + teamIdx)}` : undefined;
+      <main className={`app-main play-main play-main--rail-${railSize}`}>
+        <aside className={`sidebar sidebar--${railSize}`}>
+          <div className="rail-size" role="group" aria-label="Player panel size">
+            {(['min', 'normal', 'wide'] as const).map((k) => (
+              <button key={k} className={`ghost rail-size__btn ${railSize === k ? 'is-on' : ''}`} onClick={() => setRailSize(k)}
+                title={k === 'min' ? 'Hide the player panel' : k === 'normal' ? 'Narrow player panel (one column)' : 'Wide player panel (two columns)'}>
+                {k === 'min' ? '⇤' : k === 'normal' ? '▭' : '⬌'}
+              </button>
+            ))}
+          </div>
+          {railSize !== 'min' && (() => {
+            const own = live.turnOrder.filter((fid) => mySeats.includes(fid));
+            const others = live.turnOrder.filter((fid) => !mySeats.includes(fid));
+            const myTeams = new Set(own.map((fid) => live.teams?.[fid]).filter((t) => t !== undefined));
+            const groups = new Map<string, FactionId[]>();
+            for (const fid of others) {
+              const t = live.teams?.[fid];
+              const label = t === undefined ? (own.length ? 'Opponents' : 'Factions')
+                : `Team ${String.fromCharCode(65 + t)}${myTeams.has(t) ? ' · allies' : ''}`;
+              groups.set(label, [...(groups.get(label) ?? []), fid]);
+            }
+            const summaryOf = (fid: FactionId) => {
+              const f = live.factions[fid]!;
+              return f.eliminated ? 'eliminated' : `conquest ${f.conquest} · workers ${f.workerPool}`;
+            };
             return (
-              <Collapsible
-                key={fid} id={`faction-${fid}`} icon={mine ? '⭐' : '🛰️'} label={fid} summary={teamLabel ? `${teamLabel} · ${summary}` : summary}
-                open={isPanelOpen(`faction-${fid}`)} onToggle={togglePanel} dir="col"
-              >
-                {teamLabel && <div className={`team-badge team-badge--${teamIdx}`}>{teamLabel}</div>}
-                <FactionPanel game={live} seat={fid} isHuman={mine} />
-              </Collapsible>
+              <>
+                {own.map((fid) => (
+                  <Collapsible key={fid} id={`faction-${fid}`} icon="⭐" label={fid} summary={summaryOf(fid)}
+                    open={isPanelOpen(`faction-${fid}`)} onToggle={togglePanel} dir="col">
+                    <PlayerDashboard game={live} seat={fid} />
+                  </Collapsible>
+                ))}
+                {[...groups.entries()].sort(([a], [b]) => Number(b.includes('allies')) - Number(a.includes('allies')) || a.localeCompare(b)).map(([label, fids]) => (
+                  <div key={label} className="rail-group">
+                    <div className="rail-group__title">{label}</div>
+                    {fids.map((fid) => (
+                      <Collapsible key={fid} id={`faction-${fid}`} icon="🛰️" label={fid} summary={summaryOf(fid)}
+                        open={isPanelOpen(`faction-${fid}`)} onToggle={togglePanel} dir="col">
+                        <PublicFactionPanel game={live} seat={fid} />
+                      </Collapsible>
+                    ))}
+                  </div>
+                ))}
+              </>
             );
-          })}
-          {humanTurn && upSeat && (
+          })()}
+          {railSize !== 'min' && humanTurn && upSeat && (
             <Collapsible
               id={`research-${upSeat}`} icon="🔬" label="Research" summary="available technology"
               open={isPanelOpen(`research-${upSeat}`)} onToggle={togglePanel} dir="col"

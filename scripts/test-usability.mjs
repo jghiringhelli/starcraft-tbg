@@ -387,7 +387,8 @@ export class Driver {
     // Faction panels.
     const mine = page.locator('.faction-panel.is-human');
     c.record('Own faction panel visible and marked "you"', (await mine.count()) === 1 && (await mine.textContent()).includes('· you'));
-    c.record('Faction panel: Units available to build', (await mine.locator('.faction-panel__availability-title', { hasText: 'Units available to build' }).count()) === 1);
+    c.record('Faction panel: unit roster (on the map / figures, buildable vs locked)', (await mine.locator('.faction-panel__availability-title', { hasText: 'Units (on the map / figures)' }).count()) === 1);
+    c.record('Faction panel: spendable resources this round', (await mine.locator('.dash-spend', { hasText: 'Can spend this round' }).count()) === 1);
     c.record('Faction panel: Technology offering', (await mine.locator('.faction-panel__technology li').count()) > 0);
     // Hands start empty (cards are drawn at battle start); the list itself is checked in checkHand().
     c.record('Faction panel: Combat-cards-in-hand section with count', (await mine.locator('.faction-panel__hand .faction-panel__availability-title', { hasText: /Combat cards in hand \(\d+\)/ }).count()) === 1);
@@ -397,10 +398,10 @@ export class Driver {
     const rb = page.locator('.research-browser');
     c.record('Research browser visible on your Planning turn', (await rb.count()) === 1 && (await rb.locator('.research-card').count()) > 0);
 
-    const unitList = (await mine.locator('.faction-panel__availability').first().locator('li').allTextContents()).map((t) => t.trim());
+    const unitList = (await mine.locator('.faction-panel__availability').first().locator('li').allTextContents()).map((t) => t.replace('🔒', '').trim().toLowerCase().replace(/ /g, '-'));
     log(`Raynor units available: ${unitList.join(', ')}`);
     if (this.mode === 'base') {
-      const bwUnits = unitList.filter((t) => BW_UNIT_TYPES.includes(t.split(' ')[0]));
+      const bwUnits = unitList.filter((t) => BW_UNIT_TYPES.some((u) => t.startsWith(`${u}-`)));
       c.record('Base mode: no expansion-only units offered (no Medic for Raynor)', bwUnits.length === 0, bwUnits.join(', '));
       const bwTech = await page.locator('.research-browser .research-card__expansion').count();
       c.record('Base mode: research browser offers no BW technology', bwTech === 0, `${bwTech} BW cards`);

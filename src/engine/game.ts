@@ -3090,10 +3090,26 @@ function typeCapacityRemaining(f: FactionState, type: 'minerals' | 'gas'): numbe
 // removed from play — "Permanent resources cannot be force-mined" so `f.permanentResources` is
 // never counted here). This is the number of extra resource units of `type` obtainable this way
 // at this instant, on top of `typeCapacityRemaining`.
+// p.19: a card may be force mined twice in the same action ("he may force mine the card twice
+// during the same action"), so an undepleted card offers 2 extra resources, a partial one 1.
 function typeForceMineCapacity(f: FactionState, type: 'minerals' | 'gas'): number {
   let n = 0;
-  for (const c of Object.values(f.resourceCards)) if (c.type === type && c.depletion !== 'depleted') n += 1;
+  for (const c of Object.values(f.resourceCards)) {
+    if (c.type === type && c.depletion !== 'depleted') n += c.depletion === 'partial' ? 1 : 2;
+  }
   return n;
+}
+
+/** What a faction can still spend this round (p.18-19): free workers, free card capacity per type
+ *  and the extra obtainable by force mining. The total is capped by the free workers. */
+export function spendableResources(f: FactionState): {
+  workers: number; minerals: number; gas: number; forceMinerals: number; forceGas: number; total: number;
+} {
+  const minerals = typeCapacityRemaining(f, 'minerals');
+  const gas = typeCapacityRemaining(f, 'gas');
+  const forceMinerals = typeForceMineCapacity(f, 'minerals');
+  const forceGas = typeForceMineCapacity(f, 'gas');
+  return { workers: f.workerPool, minerals, gas, forceMinerals, forceGas, total: Math.min(f.workerPool, minerals + gas + forceMinerals + forceGas) };
 }
 
 function canAfford(f: FactionState, cost: { minerals: number; gas: number }): boolean {
@@ -3126,15 +3142,18 @@ function payType(s: GameState, f: FactionState, type: 'minerals' | 'gas', amount
   // Cards not yet partially depleted first, so force mining never exhausts an area needlessly.
   const forceable = Object.values(f.resourceCards).filter((c) => c.type === type && c.depletion !== 'depleted')
     .sort((x, y) => (x.depletion === 'partial' ? 1 : 0) - (y.depletion === 'partial' ? 1 : 0));
-  for (const c of forceable) {
-    if (remaining <= 0) break;
-    c.workers += 1;
-    remaining -= 1;
-    const wasPartial = c.depletion === 'partial';
-    c.depletion = wasPartial ? 'depleted' : 'partial';
-    const area = areaById.get(c.areaId);
-    if (area) area.depletion = c.depletion;
-    log(s, { seat: f.id, msg: `force-mines ${c.areaId} for 1 extra ${type} (now ${c.depletion})` });
+  // First pass flips fresh cards to partial; a second pass fully depletes cards only if still needed.
+  for (let pass = 0; pass < 2 && remaining > 0; pass++) {
+    for (const c of forceable) {
+      if (remaining <= 0) break;
+      if (c.depletion === 'depleted' || (pass === 0 && c.depletion === 'partial')) continue;
+      c.workers += 1;
+      remaining -= 1;
+      c.depletion = c.depletion === 'partial' ? 'depleted' : 'partial';
+      const area = areaById.get(c.areaId);
+      if (area) area.depletion = c.depletion;
+      log(s, { seat: f.id, msg: `force-mines ${c.areaId} for 1 extra ${type} (now ${c.depletion})` });
+    }
   }
 }
 

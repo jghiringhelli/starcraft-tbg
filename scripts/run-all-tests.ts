@@ -14,7 +14,7 @@ import { EVENT_CARDS } from '../src/data/decks/eventCards';
 import {
   legalPlanningActions, placeOrder, runExecution, runRegroup, beginExecution, resumeExecution, beginRegroup, moduleCandidates, buildingCandidates,
   nextPlanningSeat, specialCapacityFor, countPlacedOrders, beginPlaceOrder, beginLeadershipSetup, AI_TAKEOVER,
-  orderTokensLeft, regroupBasesTransportsAndResources, legalRetreatDestinations, workersOwned, transportsOwned,
+  orderTokensLeft, regroupBasesTransportsAndResources, legalRetreatDestinations, spendableResources, workersOwned, transportsOwned,
 } from '../src/engine/game';
 import { clone } from '../src/engine/state';
 import { DRAW_FROM_DECK, cardFace, cardIcons, cardMatchesUnit, cardMatchesOccupant } from '../src/engine/cardFace';
@@ -4547,6 +4547,18 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
   g.routes.push({ id: 'dup-1', a: p1!, b: p2!, transports: ['raynor'] } as never, { id: 'dup-2', a: p1!, b: p2!, transports: ['raynor'] } as never);
   const ids = legalRetreatDestinations(g, 'raynor', p1!, '').map((c) => c.areaId);
   check('Retreat destinations are unique when two routes link the same planets', ids.length === new Set(ids).size);
+}
+{
+  // p.19 "A player may fully deplete a Resource card during a single build or research action":
+  // an undepleted card offers 2 force-mined resources; spendable is capped by free workers.
+  const g = newGame('base', ['raynor', 'overmind'], 12011);
+  const f = g.factions.raynor!;
+  f.permanentResources.forEach((c) => { c.workers = c.capacity; });
+  f.resourceCards = { 'x:0': { areaId: 'x:0', type: 'minerals', capacity: 1, workers: 0, depletion: 'none', permanent: false } } as never;
+  const sp = spendableResources(f);
+  check('Spendable: an undepleted card can be force mined twice (+2)', sp.minerals === 1 && sp.forceMinerals === 2 && sp.total === Math.min(f.workerPool, 3));
+  f.workerPool = 2;
+  check('Spendable: the total is capped by the free workers', spendableResources(f).total === 2);
 }
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);
