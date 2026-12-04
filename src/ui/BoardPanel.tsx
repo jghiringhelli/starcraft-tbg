@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FactionId, GameState, PlacedOrder, PlanetId } from '../engine/types';
 import type { PlanningAction } from '../engine/index';
 import { CATALOG } from '../engine/index';
-import { unitArt, planetArt, baseTokenArt, orderTokenArt } from '../assets/art';
+import { unitArt, planetArt, baseTokenArt, orderTokenArt, transportTokenArt } from '../assets/art';
 import { computeForceLayout } from './forceLayout';
 import PlanetDetail from './PlanetDetail';
 import { useGalaxyBackground } from './galaxyBackground';
@@ -565,16 +565,35 @@ export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selecta
                         <circle r={13} fill={zColor} stroke="#0b0f18" strokeWidth={2} />
                         <text textAnchor="middle" dy="4" fontSize="11" fontWeight="700" fill="#0b0f18">Z{z}</text>
                       </g>
+                      {/* Minor end: flipped to its warning side while transports sit on the route,
+                          shown here as a small copy of each owner's transport token. */}
                       <g className="zaxis-end zaxis-end--minor" transform={`translate(${minor.x} ${minor.y})`}>
-                        <circle r={10} fill={owners.length ? '#d63c3c' : zColor} stroke={zColor} strokeWidth={2} />
-                        <text textAnchor="middle" dy="3.5" fontSize="9" fontWeight="700" fill={owners.length ? '#fff' : '#0b0f18'}>{owners.length ? '!' : `${z}`}</text>
+                        {owners.length === 0 ? (
+                          <>
+                            <circle r={10} fill={zColor} stroke={zColor} strokeWidth={2} />
+                            <text textAnchor="middle" dy="3.5" fontSize="9" fontWeight="700" fill="#0b0f18">{z}</text>
+                          </>
+                        ) : owners.map((o, i) => {
+                          const ox = (i - (owners.length - 1) / 2) * 26;
+                          const img = transportTokenArt(o);
+                          return (
+                            <g key={o} transform={`translate(${ox} 0)`}>
+                              <circle r={12} fill={FACTION_COLOR[o] ?? '#888'} stroke={zColor} strokeWidth={2.5} />
+                              {img
+                                ? <image href={img} x={-11} y={-11} width={22} height={22} preserveAspectRatio="xMidYMid meet" />
+                                : <text textAnchor="middle" dy="3.5" fontSize="9">🚀</text>}
+                            </g>
+                          );
+                        })}
                       </g>
                     </>
                   )}
-                  {owners.map((o, i) => (
+                  {!z && owners.map((o, i) => (
                     <g key={o} className="route-transport" transform={`translate(${startX + i * (chipW + 3)} ${mid.y - 9})`}>
                       <rect width={chipW} height={18} rx={4} fill={FACTION_COLOR[o] ?? '#888'} stroke="#0b0f18" strokeWidth={1.5} />
-                      <text x={chipW / 2} y={13} textAnchor="middle" fontSize="12">🚀</text>
+                      {transportTokenArt(o)
+                        ? <image href={transportTokenArt(o)} x={1} y={1} width={chipW - 2} height={16} preserveAspectRatio="xMidYMid meet" />
+                        : <text x={chipW / 2} y={13} textAnchor="middle" fontSize="12">🚀</text>}
                     </g>
                   ))}
                 </g>

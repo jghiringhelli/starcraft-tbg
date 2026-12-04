@@ -48,7 +48,8 @@
       },
       "conquestToken": "token-conquest-jimraynor.png",
       "workerIcon": "icn_worker_jimraynor.png",
-      "factionIcon": "icn_JimRaynor.png"
+      "factionIcon": "icn_JimRaynor.png",
+      "transportToken": "Jim Raynor transport Token.png"
     },
     "mengsk": {
       "portrait": "Arcturus Mengsk.png",
@@ -83,7 +84,8 @@
       },
       "conquestToken": "token-conquest-arcturus.png",
       "workerIcon": "icn_worker_arcturus.png",
-      "factionIcon": "icn_ArcturusMengsk.png"
+      "factionIcon": "icn_ArcturusMengsk.png",
+      "transportToken": "Arcturus Tokens Cost transports.png"
     },
     "tassadar": {
       "portrait": "Tassadar.png",
@@ -130,7 +132,8 @@
       },
       "conquestToken": "token-conquest-tassadar.png",
       "workerIcon": "icn_worker_tassadar.png",
-      "factionIcon": "icn_Tassadar.png"
+      "factionIcon": "icn_Tassadar.png",
+      "transportToken": "Tassadar Transport.png"
     },
     "aldaris": {
       "portrait": "Aldaris.png",
@@ -173,7 +176,8 @@
       },
       "conquestToken": "token-conquest-aldaris.png",
       "workerIcon": "icn_worker_aldaris.png",
-      "factionIcon": "icn_Aldaris.png"
+      "factionIcon": "icn_Aldaris.png",
+      "transportToken": "Aldaris Tokens Front Transport.png"
     },
     "kerrigan": {
       "portrait": "Queen Of Blades.png",
@@ -215,7 +219,8 @@
       },
       "conquestToken": "token-conquest-queenofblades.png",
       "workerIcon": "icn_worker_queenob.png",
-      "factionIcon": "icn_queenblades.png"
+      "factionIcon": "icn_queenblades.png",
+      "transportToken": "Queen of Blades Tokens Front Transport.png"
     },
     "overmind": {
       "portrait": "Overmind.png",
@@ -261,7 +266,8 @@
       },
       "conquestToken": "token-conquest-overmind.png",
       "workerIcon": "icn_worker_overmind.png",
-      "factionIcon": "icn_Overmind.png"
+      "factionIcon": "icn_Overmind.png",
+      "transportToken": "Overmind Transport.png"
     }
   },
   "units": {

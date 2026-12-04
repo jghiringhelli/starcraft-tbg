@@ -11,7 +11,7 @@ interface OrderArt { front?: string; back?: string; }
 interface FactionArt {
   portrait?: string; combatCardBack?: string; combatCards: string[];
   orders: Record<string, OrderArt>; conquestToken?: string; workerIcon?: string; factionIcon?: string;
-  baseToken?: string;
+  baseToken?: string; transportToken?: string;
 }
 interface ModuleArt { front?: string; back?: string; }
 interface PlanetArt { overview?: string; token?: string; }
@@ -42,7 +42,7 @@ export function expectedArtNames(): string[] {
   const set = new Set<string>();
   const add = (v: unknown) => { if (typeof v === 'string') set.add(v); };
   for (const f of Object.values(art.factions)) {
-    add(f.portrait); add(f.combatCardBack); add(f.conquestToken); add(f.workerIcon); add(f.factionIcon); add(f.baseToken);
+    add(f.portrait); add(f.combatCardBack); add(f.conquestToken); add(f.workerIcon); add(f.factionIcon); add(f.baseToken); add(f.transportToken);
     f.combatCards.forEach(add);
     for (const o of Object.values(f.orders)) { add(o.front); add(o.back); }
   }
@@ -57,6 +57,7 @@ export function factionPortrait(fid: FactionId): string | undefined { return res
 export function factionIcon(fid: FactionId): string | undefined { return resolve(art.factions[fid]?.factionIcon); }
 export function workerIcon(fid: FactionId): string | undefined { return resolve(art.factions[fid]?.workerIcon); }
 export function baseTokenArt(fid: FactionId): string | undefined { return resolve(art.factions[fid]?.baseToken); }
+export function transportTokenArt(fid: FactionId): string | undefined { return resolve(art.factions[fid]?.transportToken); }
 export function combatCardBackArt(fid: FactionId): string | undefined { return resolve(art.factions[fid]?.combatCardBack); }
 export function orderTokenArt(fid: FactionId, kind: string): OrderArt {
   const o = art.factions[fid]?.orders[kind];
