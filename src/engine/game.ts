@@ -31,7 +31,7 @@ import {
   planetsOrderable, factionHasBase, factionHasPresence, areasOf, adjacentPlanets, isEliminated,
   teammateControlsArea, isTeammate, unitsInPlay, controlsArea,
 } from './board';
-import { checkVictory, checkEndgameVictory, checkSpecialVictory } from './victory';
+import { checkVictory, checkEndgameVictory, checkSpecialVictory, SPECIAL_VICTORY_TEXT } from './victory';
 
 const TECH_BY_ID = TECHNOLOGY_CARDS_BY_ID;
 const EVENT_BY_ID = new Map(EVENT_CARDS.map((c) => [c.id, c]));
@@ -262,7 +262,9 @@ export type PendingChoice =
   | { kind: 'splashVictim'; seat: FactionId; hit: SplashHit; unitTypes: string[]; battle?: BattleView }
   | { kind: 'combatLoss'; seat: FactionId; reason: string; unitTypes: string[]; battle?: BattleView }
   | { kind: 'combatAbility'; seat: FactionId; ability: string; prompt: string; options: AbilityOption[]; battle?: BattleView }
-  | { kind: 'retreatTarget'; seat: FactionId; ctx: RetreatContext; candidates: RetreatCandidate[] };
+  | { kind: 'retreatTarget'; seat: FactionId; ctx: RetreatContext; candidates: RetreatCandidate[] }
+  // Which Resource cards pay a cost and whether to force mine (p.18-19). Answer: a PaymentPlan.
+  | { kind: 'payment'; seat: FactionId; what: string; cost: { minerals: number; gas: number }; sources: PaymentSource[]; defaultPlan: PaymentPlan };
 
 // Resolves one decision point: a synchronous hook (if supplied for this seat) always wins, exactly
 // as before. Otherwise, for a seat NOT flagged `interactive` this returns `fallback()` immediately
@@ -972,6 +974,12 @@ function* resolveBuild(
 
   const built: string[] = [];
   let unitsBuilt = 0;
+  // Tech-required units (p.35): "a player can only destroy a unit that existed on the active
+  // planet before the Build order was executed" — per area and type, how many such units remain.
+  const preexisting = new Map<string, number>();
+  for (const a of areasOf(planet)) for (const o of a.occupants) {
+    if (o.faction === seat && !o.isHero) preexisting.set(`${a.id}|${o.unitType}`, (preexisting.get(`${a.id}|${o.unitType}`) ?? 0) + 1);
+  }
   // Special Build order (StarCraft_rules.pdf.txt p.35): "+1 unit build limit" and "a one-
   // resource discount ... off the regular cost of a single unit, base, transport, building, or
   // module" — the player picks which purchase gets it ('+d' answer suffix).
@@ -1063,7 +1071,8 @@ function* resolveBuild(
       for (const { tech, req } of TECH_REQUIRED_UNITS) {
         if (!f.technologyInPlay.includes(tech.id) || !affordableMaybeDiscounted(req.cost)) continue; // exact printing (mode-specific)
         if (unitsInPlay(s, seat, req.unitType) >= (CATALOG.units[req.unitType]?.figureLimit ?? Infinity)) continue;
-        const prereqIn = (a: AreaState) => a.occupants.filter((o) => o.faction === seat && !o.isHero && o.unitType === req.destroys.unitType).length;
+        const prereqIn = (a: AreaState) => Math.min(preexisting.get(`${a.id}|${req.destroys.unitType}`) ?? 0,
+          a.occupants.filter((o) => o.faction === seat && !o.isHero && o.unitType === req.destroys.unitType).length);
         const total = areasOf(planet).reduce((n, a) => n + prereqIn(a), 0);
         if (total < req.destroys.count) continue;
         for (const a of areasOf(planet).filter((x) => prereqIn(x) > 0).sort((x, y) => prereqIn(y) - prereqIn(x))) {
@@ -1107,7 +1116,8 @@ function* resolveBuild(
     const useDiscount = discount && discountAvailable && !!opt.discountable;
     const cost = costWith(opt, useDiscount);
     if (!canAfford(f, cost)) break;
-    pay(s, f, cost);
+    const unitPlan = yield* choosePayment(s, f, cost, interactive, opt.label);
+    pay(s, f, cost, unitPlan);
     if (useDiscount) discountAvailable = false;
     if (opt.id === 'free-worker' || opt.id.startsWith('free-transport:')) makeDoFree = false;
     if (opt.kind === 'worker') {
@@ -1120,12 +1130,24 @@ function* resolveBuild(
     } else if (opt.kind === 'morph') {
       const req = TECH_REQUIRED_UNITS.find((x) => x.req.unitType === opt!.unitType && f.technologyInPlay.includes(x.tech.id))!.req;
       const chosen = planet.areas[opt.areaId]!;
-      let remaining = req.destroys.count;
-      for (const a of [chosen, ...areasOf(planet).filter((x) => x !== chosen)]) {
-        a.occupants = a.occupants.filter((o) => {
-          if (remaining > 0 && o.faction === seat && !o.isHero && o.unitType === req.destroys.unitType) { remaining -= 1; return false; }
-          return true;
-        });
+      const dType = req.destroys.unitType;
+      const left = (a: AreaState) => Math.min(preexisting.get(`${a.id}|${dType}`) ?? 0,
+        a.occupants.filter((o) => o.faction === seat && !o.isHero && o.unitType === dType).length);
+      const destroyOne = (a: AreaState) => {
+        const i = a.occupants.findIndex((o) => o.faction === seat && !o.isHero && o.unitType === dType);
+        if (i >= 0) a.occupants.splice(i, 1);
+        preexisting.set(`${a.id}|${dType}`, (preexisting.get(`${a.id}|${dType}`) ?? 1) - 1);
+      };
+      // The new unit goes where one of the destroyed units was: one from the chosen area, the
+      // rest from any area(s) of the active planet the player picks.
+      destroyOne(chosen);
+      for (let k = 1; k < req.destroys.count; k++) {
+        const from = areasOf(planet).filter((a) => left(a) > 0);
+        if (from.length === 0) break;
+        const pickId = from.length === 1 ? from[0]!.id : yield* makeAsk(decisions, () => interactive)(seat, 'morph-destroy',
+          `${opt.unitType}: destroy another ${dType} from which area?`,
+          from.map((a) => ({ id: a.id, label: `${a.id} (${left(a)} ${dType})` })), left(chosen) > 0 ? chosen.id : from[0]!.id);
+        destroyOne(from.find((a) => a.id === pickId) ?? from[0]!);
       }
       chosen.occupants.push({ faction: seat, unitType: opt.unitType as UnitType });
       unitsBuilt += 1;
@@ -1165,7 +1187,8 @@ function* resolveBuild(
     if (!c) continue;
     const useDiscount = discount && discountAvailable;
     if (!canAfford(f, costWith(c.cost, useDiscount))) continue;
-    pay(s, f, costWith(c.cost, useDiscount));
+    const upPlan = yield* choosePayment(s, f, costWith(c.cost, useDiscount), interactive, `${category}: ${c.label}`);
+    pay(s, f, costWith(c.cost, useDiscount), upPlan);
     if (useDiscount) discountAvailable = false;
     if (category === 'building') applyBuilding(f, c.id); else applyModule(f, c.id);
     built.push(`${category}:${c.id}`);
@@ -1190,7 +1213,8 @@ function* resolveBuild(
       const spot = cands.some((c) => c.areaId === id) ? planet.areas[id] : undefined;
       const useDiscount = discount && discountAvailable;
       if (spot && canAfford(f, costWith(NEW_BASE_COST, useDiscount))) {
-        pay(s, f, costWith(NEW_BASE_COST, useDiscount));
+        const basePlan = yield* choosePayment(s, f, costWith(NEW_BASE_COST, useDiscount), interactive, `New base in ${spot.id}`);
+        pay(s, f, costWith(NEW_BASE_COST, useDiscount), basePlan);
         if (useDiscount) discountAvailable = false;
         spot.base = seat;
         // Resource cards are gained in step 3 of the Regrouping Phase, not when the base is built.
@@ -1259,22 +1283,22 @@ function applyModule(f: FactionState, id: string): void {
 
 // Event-card purchases ("Base Construction", "Brilliant Engineering"): a building at a discount
 // or for free. `pickId` is the player's choice; absent, the first affordable candidate.
-function purchaseBuilding(s: GameState, f: FactionState, opts?: { discount?: number; free?: boolean }, pickId?: string): string | undefined {
+function purchaseBuilding(s: GameState, f: FactionState, opts?: { discount?: number; free?: boolean }, pickId?: string, plan?: PaymentPlan): string | undefined {
   const costOf = (c: { minerals: number; gas: number }) => opts?.free ? { minerals: 0, gas: 0 } : opts?.discount ? applyDiscount(c, opts.discount) : c;
   const cands = buildingCandidates(f, s.mode).filter((b) => canAfford(f, costOf(b.cost)));
   const choice = cands.find((b) => b.id === pickId) ?? cands[0];
   if (!choice) return undefined;
-  pay(s, f, costOf(choice.cost));
+  pay(s, f, costOf(choice.cost), plan);
   applyBuilding(f, choice.id);
   return choice.id;
 }
 
-function purchaseModule(s: GameState, f: FactionState, opts?: { discount?: number; free?: boolean }, pickId?: string): string | undefined {
+function purchaseModule(s: GameState, f: FactionState, opts?: { discount?: number; free?: boolean }, pickId?: string, plan?: PaymentPlan): string | undefined {
   const costOf = (c: { minerals: number; gas: number }) => opts?.free ? { minerals: 0, gas: 0 } : opts?.discount ? applyDiscount(c, opts.discount) : c;
   const cands = moduleCandidates(f, s.mode).filter((m) => canAfford(f, costOf(m.cost)));
   const choice = cands.find((m) => m.id === pickId) ?? cands[0];
   if (!choice) return undefined;
-  pay(s, f, costOf(choice.cost));
+  pay(s, f, costOf(choice.cost), plan);
   applyModule(f, choice.id);
   return choice.id;
 }
@@ -1326,6 +1350,7 @@ function* resolveMobilize(
   const lead = s.factions[seat]!.leadership;
   const ghosts = s.mode === 'base+bw' && lead?.inPlay.includes(COVERT_OPERATIONS_ID) ? lead.cardUnits?.[COVERT_OPERATIONS_ID] ?? [] : [];
   const ask = makeAsk(decisions, isInteractive);
+  const logBefore = s.log.length;
   const lifted = yield* liftoffStep(s, seat, planetId, ask, 'before');
   if (ghosts.length === 0) {
     yield* resolveMobilizeInner(s, seat, planetId, decide, decisions, special, isInteractive, undefined);
@@ -1338,6 +1363,7 @@ function* resolveMobilize(
     }
   }
   if (!lifted) yield* liftoffStep(s, seat, planetId, ask, 'after');
+  if (!s.log.slice(logBefore).some((e) => e.seat === seat)) log(s, { seat, msg: `mobilize on ${planetId}: no units moved (no effect)` });
 }
 
 // Terran racial ability "Liftoff" (Faction Sheet): "When executing a Mobilize order, if you have
@@ -2019,7 +2045,8 @@ function* resolveBattle(
     // Observers (Protoss): "you may pay 1 gas to have all your units in the battle gain Detector."
     if (hasTech(f, 'Observers') && canAfford(f, { minerals: 0, gas: 1 })) {
       opts.push({ id: 'observers', label: 'Observers: pay 1 gas, all your units in this battle gain Detector', score: hasCloakers(oppUnits()) || canGainCloaking(isAtt ? df : af) ? 70 : 0, run: function* () {
-        pay(s, f, { minerals: 0, gas: 1 }); battleDetector.add(f.id); log(s, { seat: f.id, msg: 'Observers: pays 1 gas, all units gain Detector this battle' });
+        const obsPlan = yield* choosePayment(s, f, { minerals: 0, gas: 1 }, isInteractive(f.id), 'Observers (1 gas)');
+        pay(s, f, { minerals: 0, gas: 1 }, obsPlan); battleDetector.add(f.id); log(s, { seat: f.id, msg: 'Observers: pays 1 gas, all units gain Detector this battle' });
       } });
     }
     // Scanner Sweep (Terran): "you may return this card to your Technology deck to give all your
@@ -2965,7 +2992,10 @@ function* resolveResearch(
       { kind: 'research', seat, planetId, candidates },
       () => cheapestDefault,
     );
-    boughtId = purchaseTechnology(s, seat, { forcedId: picked ?? cheapestDefault });
+    const techId = picked ?? cheapestDefault;
+    const tech = TECH_BY_ID.get(techId);
+    const techPlan = tech && canAfford(f, tech.cost) ? yield* choosePayment(s, f, tech.cost, interactive, `Technology: ${tech.name}`) : undefined;
+    boughtId = purchaseTechnology(s, seat, { forcedId: techId }, techPlan);
   }
   let msg = `research on ${planetId}${drawCombat === 'skip' ? ' (no Combat cards drawn)' : ''}`;
   if (special) {
@@ -3045,7 +3075,7 @@ function affordableTechnologyCandidates(s: GameState, seat: FactionId): TechRese
 // "Technological Breakthrough") that grant a Research-style purchase outside the normal Research
 // order, at a resource discount or for free respectively — those callers never pass `forcedId`,
 // so they keep the original greedy-default behavior unchanged.
-function purchaseTechnology(s: GameState, seat: FactionId, opts?: { discount?: number; free?: boolean; forcedId?: string }): string | undefined {
+function purchaseTechnology(s: GameState, seat: FactionId, opts?: { discount?: number; free?: boolean; forcedId?: string }, plan?: PaymentPlan): string | undefined {
   const f = s.factions[seat]!;
   const distinctIds = [...new Set(f.technologyDeck.map((id) => techIdOfCopy(id) ?? id))];
   const costOf = (c: { cost: { minerals: number; gas: number } }) =>
@@ -3062,7 +3092,7 @@ function purchaseTechnology(s: GameState, seat: FactionId, opts?: { discount?: n
     choice = affordable[0];
   }
   if (!choice) return undefined;
-  pay(s, f, costOf(choice));
+  pay(s, f, costOf(choice), plan);
   // "Take ALL copies of that Technology card" still in the Technology deck (p.24 example); a
   // play-area card is placed once, every other copy becomes a Combat card (each copy id is the
   // id of its own printing's Combat card).
@@ -3119,52 +3149,132 @@ function canAfford(f: FactionState, cost: { minerals: number; gas: number }): bo
     typeCapacityRemaining(f, 'gas') + typeForceMineCapacity(f, 'gas') >= cost.gas;
 }
 
-// Assign existing pool workers to Resource cards of `type`, up to each card's capacity (p.19,
-// "Assigning Workers to Resource Cards"), spending `amount` total. If normal (undepleted)
-// capacity falls short, falls back to Force Mining (economy.md §1) as a last resort — no
-// decision hook is exposed for this optional choice (same "no hook => greedy default"
-// convention as the rest of this file), so it is only ever used when a purchase would otherwise
-// be unaffordable. `areaOf` resolves a resource card's owning AreaState so its depletion token
-// stays in sync with the ResourceCard's own depletion field (the same dual representation
-// `sabotageResourceAreas` already maintains).
-function payType(s: GameState, f: FactionState, type: 'minerals' | 'gas', amount: number): void {
-  let remaining = amount;
-  const cards = [...Object.values(f.resourceCards), ...f.permanentResources].filter((c) => c.type === type && c.depletion !== 'depleted');
-  for (const c of cards) {
-    if (remaining <= 0) break;
-    const take = Math.min(c.capacity - c.workers, remaining);
-    c.workers += take;
-    remaining -= take;
+// ---- Paying a cost (StarCraft_rules.pdf.txt p.18-19) ----
+// Paying assigns available workers to Resource cards of the matching type, one worker per
+// resource. WHICH cards receive them is the player's choice, as is Force Mining ("a player may
+// choose to force mine"): one extra worker beyond a card's capacity, at most twice per card over
+// the game (and both may happen in the same action), never on the permanent resources.
+// A `PaymentPlan` maps each source id to the resources taken from it; anything beyond the
+// source's free capacity is force mined.
+export interface PaymentSource {
+  id: string;                       // resource card area id, or 'perm:<index>' for a permanent resource
+  type: 'minerals' | 'gas';
+  label: string;
+  free: number;                     // printed capacity minus workers already on it
+  forceable: number;                // extra resources obtainable by force mining (0-2)
+  permanent: boolean;
+  depletion: 'none' | 'partial';
+}
+export type PaymentPlan = Record<string, number>;
+
+export function paymentSources(f: FactionState): PaymentSource[] {
+  const out: PaymentSource[] = [];
+  f.permanentResources.forEach((c, i) => out.push({
+    id: `perm:${i}`, type: c.type, label: `Permanent ${c.type} (Faction Sheet)`,
+    free: Math.max(0, c.capacity - c.workers), forceable: 0, permanent: true, depletion: 'none',
+  }));
+  for (const [key, c] of Object.entries(f.resourceCards)) {
+    if (c.depletion === 'depleted') continue;
+    out.push({
+      id: key, type: c.type, label: c.areaId,
+      free: Math.max(0, c.capacity - c.workers), forceable: c.depletion === 'partial' ? 1 : 2,
+      permanent: false, depletion: c.depletion === 'partial' ? 'partial' : 'none',
+    });
   }
-  if (remaining <= 0) return;
+  return out;
+}
+
+// Default plan (AI seats and the pre-filled human dialog): the rulebook tip (p.19) — permanent
+// resources first, they can never be lost — then the other cards, and force mining only when the
+// cost cannot be met otherwise (fresh cards before partially depleted ones, so an area is fully
+// depleted only if needed).
+export function defaultPaymentPlan(f: FactionState, cost: { minerals: number; gas: number }): PaymentPlan | undefined {
+  const plan: PaymentPlan = {};
+  const sources = paymentSources(f);
+  for (const type of ['minerals', 'gas'] as const) {
+    let remaining = cost[type];
+    const mine = sources.filter((x) => x.type === type);
+    for (const x of mine) {
+      const take = Math.min(x.free, remaining);
+      if (take > 0) { plan[x.id] = (plan[x.id] ?? 0) + take; remaining -= take; }
+    }
+    const forceOrder = mine.filter((x) => x.forceable > 0).sort((a, b) => (a.depletion === 'partial' ? 1 : 0) - (b.depletion === 'partial' ? 1 : 0));
+    for (let pass = 0; pass < 2 && remaining > 0; pass++) {
+      for (const x of forceOrder) {
+        if (remaining <= 0) break;
+        if (x.forceable <= pass) continue;
+        plan[x.id] = (plan[x.id] ?? 0) + 1; remaining -= 1;
+      }
+    }
+    if (remaining > 0) return undefined;
+  }
+  return plan;
+}
+
+export function isValidPaymentPlan(f: FactionState, cost: { minerals: number; gas: number }, plan: unknown): plan is PaymentPlan {
+  if (!plan || typeof plan !== 'object') return false;
+  const byId = new Map(paymentSources(f).map((x) => [x.id, x]));
+  const paid = { minerals: 0, gas: 0 };
+  for (const [id, n] of Object.entries(plan as Record<string, unknown>)) {
+    const x = byId.get(id);
+    if (!x || typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > x.free + x.forceable) return false;
+    paid[x.type] += n;
+  }
+  return paid.minerals === cost.minerals && paid.gas === cost.gas && f.workerPool >= cost.minerals + cost.gas;
+}
+
+// True when more than one legal plan exists (otherwise there is nothing to decide).
+export function paymentHasChoice(f: FactionState, cost: { minerals: number; gas: number }): boolean {
+  const sources = paymentSources(f);
+  return (['minerals', 'gas'] as const).some((type) => {
+    const caps = sources.filter((x) => x.type === type).map((x) => x.free + x.forceable).filter((c) => c > 0);
+    const total = caps.reduce((a, b) => a + b, 0);
+    return cost[type] > 0 && cost[type] < total && caps.length > 1;
+  });
+}
+
+function applyPaymentPlan(s: GameState, f: FactionState, plan: PaymentPlan): void {
   const areaById = new Map<string, AreaState>();
   for (const p of Object.values(s.planets)) for (const a of areasOf(p)) areaById.set(a.id, a);
-  // Cards not yet partially depleted first, so force mining never exhausts an area needlessly.
-  const forceable = Object.values(f.resourceCards).filter((c) => c.type === type && c.depletion !== 'depleted')
-    .sort((x, y) => (x.depletion === 'partial' ? 1 : 0) - (y.depletion === 'partial' ? 1 : 0));
-  // First pass flips fresh cards to partial; a second pass fully depletes cards only if still needed.
-  for (let pass = 0; pass < 2 && remaining > 0; pass++) {
-    for (const c of forceable) {
-      if (remaining <= 0) break;
-      if (c.depletion === 'depleted' || (pass === 0 && c.depletion === 'partial')) continue;
+  for (const [id, n] of Object.entries(plan)) {
+    if (n <= 0) continue;
+    if (id.startsWith('perm:')) { f.permanentResources[Number(id.slice(5))]!.workers += n; continue; }
+    const c = f.resourceCards[id];
+    if (!c) continue;
+    const take = Math.min(Math.max(0, c.capacity - c.workers), n);
+    c.workers += take;
+    for (let k = take; k < n; k++) {
       c.workers += 1;
-      remaining -= 1;
       c.depletion = c.depletion === 'partial' ? 'depleted' : 'partial';
       const area = areaById.get(c.areaId);
       if (area) area.depletion = c.depletion;
-      log(s, { seat: f.id, msg: `force-mines ${c.areaId} for 1 extra ${type} (now ${c.depletion})` });
+      log(s, { seat: f.id, msg: `force-mines ${c.areaId} for 1 extra ${c.type} (now ${c.depletion})` });
     }
   }
 }
 
-function pay(s: GameState, f: FactionState, cost: { minerals: number; gas: number }): void {
-  payType(s, f, 'minerals', cost.minerals);
-  payType(s, f, 'gas', cost.gas);
+function pay(s: GameState, f: FactionState, cost: { minerals: number; gas: number }, plan?: PaymentPlan): void {
+  const chosen = plan && isValidPaymentPlan(f, cost, plan) ? plan : defaultPaymentPlan(f, cost);
+  if (chosen) applyPaymentPlan(s, f, chosen);
   const total = cost.minerals + cost.gas;
   f.workerPool -= total;
   f.unavailableWorkers += total;
 }
 
+// The payment decision for one purchase: asked only of an interactive seat when more than one
+// legal plan exists; otherwise (AI, headless, no real choice) the default plan is used.
+function* choosePayment(
+  s: GameState, f: FactionState, cost: { minerals: number; gas: number }, interactive: boolean, what: string,
+): Generator<PendingChoice, PaymentPlan | undefined, unknown> {
+  if (!interactive || cost.minerals + cost.gas === 0 || !canAfford(f, cost) || !paymentHasChoice(f, cost)) return undefined;
+  const defaultPlan = defaultPaymentPlan(f, cost);
+  const answer = yield* choose<unknown>(true, undefined,
+    { kind: 'payment', seat: f.id, what, cost: { ...cost }, sources: paymentSources(f), defaultPlan: defaultPlan ?? {} },
+    () => defaultPlan);
+  let plan: unknown = answer;
+  if (typeof answer === 'string') { try { plan = JSON.parse(answer); } catch { plan = undefined; } }
+  return isValidPaymentPlan(f, cost, plan) ? plan : defaultPlan;
+}
 
 // ---- Event-card choices ----
 //
@@ -3172,12 +3282,12 @@ function pay(s: GameState, f: FactionState, cost: { minerals: number; gas: numbe
 // seat (PendingChoice kind 'option'), consults the `option` hook, or uses `fallback` (the
 // deterministic default the engine always used for AI/headless seats).
 export interface OptionChoice { id: string; label: string }
-type Ask = (
+type Ask = ((
   seat: FactionId, context: string, prompt: string, options: OptionChoice[], fallback: string | undefined,
-) => Generator<PendingChoice, string | undefined, unknown>;
+) => Generator<PendingChoice, string | undefined, unknown>) & { interactive?: (seat: FactionId) => boolean };
 
 function makeAsk(decisions: Pick<RegroupDecisions, 'option'> | undefined, isInteractive: (seat: FactionId) => boolean): Ask {
-  return function* ask(seat, context, prompt, options, fallback) {
+  return Object.assign(function* ask(seat: FactionId, context: string, prompt: string, options: OptionChoice[], fallback: string | undefined) {
     if (options.length === 0) return undefined;
     const hook = decisions?.option?.[seat];
     const answer = yield* choose<string | undefined>(
@@ -3186,7 +3296,7 @@ function makeAsk(decisions: Pick<RegroupDecisions, 'option'> | undefined, isInte
     );
     if (options.some((o) => o.id === answer)) return answer;
     return options.some((o) => o.id === fallback) ? fallback : undefined;
-  };
+  }, { interactive: isInteractive });
 }
 
 const SKIP: OptionChoice = { id: 'skip', label: 'Skip' };
@@ -3523,7 +3633,9 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
       const id = yield* ask(seat, 'event-upgrade', cardId === 'event-base-construction' ? 'Purchase which building or module (1-resource discount)?' : 'Receive which free building or module?', options, options[0]?.id);
       if (!id) return true;
       const [cat, pick] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
-      const got = cat === 'building' ? purchaseBuilding(s, f, opt, pick) : purchaseModule(s, f, opt, pick);
+      const evCand = (cat === 'building' ? buildingCandidates(f, s.mode) : moduleCandidates(f, s.mode)).find((c) => c.id === pick);
+      const evPlan = evCand ? yield* choosePayment(s, f, costOf(evCand.cost), ask.interactive?.(seat) ?? false, `${cat}: ${evCand.label}`) : undefined;
+      const got = cat === 'building' ? purchaseBuilding(s, f, opt, pick, evPlan) : purchaseModule(s, f, opt, pick, evPlan);
       if (got) log(s, { seat, msg: `Event card: gained ${cat} ${got}` });
       return true;
     }
@@ -3537,7 +3649,10 @@ function* applyImmediateEventEffect(s: GameState, seat: FactionId, cardId: strin
       const opt = advance ? { discount: 1 } : { free: true };
       const options = techOptionsFor(f, opt);
       const id = yield* ask(seat, 'event-tech', advance ? 'Purchase which technology (1-resource discount)?' : 'Receive which technology for free?', options, options[0]?.id);
-      const boughtId = id ? purchaseTechnology(s, seat, { ...opt, forcedId: id }) : undefined;
+      const evTech = id ? TECH_BY_ID.get(id) : undefined;
+      const evTechCost = evTech ? (opt.free ? { minerals: 0, gas: 0 } : applyDiscount(evTech.cost, 1)) : undefined;
+      const evTechPlan = evTech && evTechCost && canAfford(f, evTechCost) ? yield* choosePayment(s, f, evTechCost, ask.interactive?.(seat) ?? false, `Technology: ${evTech.name}`) : undefined;
+      const boughtId = id ? purchaseTechnology(s, seat, { ...opt, forcedId: id }, evTechPlan) : undefined;
       log(s, { seat, msg: boughtId ? `${advance ? 'Technological Advance' : 'Technological Breakthrough'}: gained ${TECH_BY_ID.get(boughtId)?.name}` : `${advance ? 'Technological Advance' : 'Technological Breakthrough'}: no technology gained` });
       if (boughtId && TECH_BY_ID.get(boughtId)?.placement !== 'play-area') {
         yield* offerPurchasedTechToHand(s, seat, boughtId, advance ? 1 : Infinity, ask);
@@ -4448,6 +4563,11 @@ function* regroupSteps(next: GameState, decisions: RegroupDecisions | undefined,
   const special = skipChecks ? { over: false as const } : checkSpecialVictory(next);
   if (special.over) {
     next.winner = special.winner;
+    if (typeof special.winner === 'string') {
+      log(next, { seat: special.winner, msg: `Special victory objective met in Stage III: ${SPECIAL_VICTORY_TEXT[special.winner] ?? 'see the faction\'s objective'}` });
+    } else {
+      log(next, { msg: 'Team special victory: a team member met its Special Victory objective in Stage III' });
+    }
     log(next, { msg: `game over (${special.kind}) — winner ${JSON.stringify(special.winner)}` });
     return next;
   }

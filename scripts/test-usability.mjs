@@ -611,6 +611,7 @@ export class Driver {
       : h3.includes('build a new base') ? 'buildBase'
       : h3.includes('Technology to research') ? 'research'
       : h3.includes('retreat destination') ? 'retreat'
+      : /^Pay \d/.test(h3) ? 'payment'
       : 'option';
     this.stats.decisions[kind] = (this.stats.decisions[kind] ?? 0) + 1;
     if (this.stats.decisions[kind] === 1) {
@@ -626,6 +627,11 @@ export class Driver {
       return 0;
     };
     let pick = 0;
+    if (kind === 'payment') {
+      c.record('Payment dialog is pre-filled with a valid plan', !(await panel.getByRole('button', { name: 'Confirm payment' }).isDisabled()));
+      await panel.getByRole('button', { name: 'Confirm payment' }).click();
+      return;
+    }
     if (/Voluntarily destroy/i.test(h3)) {
       const cancel = byText(/^Cancel$/); pick = cancel >= 0 ? cancel : texts.length - 1;
     } else if (alt) {

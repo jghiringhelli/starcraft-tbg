@@ -134,6 +134,12 @@ export function* setupPlacementSteps(s: GameState, ask: SetupAsk): Generator<Pen
     const stage1 = (f.leadership?.inPlay ?? []).map((id) => LEADERSHIP_CARDS_BY_ID.get(id)).find((c) => c?.stage === 1);
     const basePlanetIds = Object.values(s.planets).filter((p) => Object.values(p.areas).some((a) => a.base === seat)).map((p) => p.id);
     yield* chooseStartingUnitAreas(s, seat, basePlanetIds, ask);
+    const placed = basePlanetIds.flatMap((pid) => Object.values(s.planets[pid]!.areas)).map((a) => {
+      const counts = new Map<string, number>();
+      for (const o of a.occupants) if (o.faction === seat) counts.set(o.unitType, (counts.get(o.unitType) ?? 0) + 1);
+      return counts.size ? `${a.id}: ${[...counts].map(([t, n]) => `${t}${n > 1 ? ` ×${n}` : ''}`).join(', ')}` : '';
+    }).filter(Boolean);
+    if (placed.length) log(s, { seat, msg: `Setup: starting units placed — ${placed.join('; ')}` });
     const touches = (r: { a: string; b: string }) => basePlanetIds.includes(r.a) || basePlanetIds.includes(r.b);
     if (stage1?.effect === 'glimpse-the-future') {
       // "When placing starting units, place 1 transport on each navigation route of the planet
@@ -153,6 +159,7 @@ export function* setupPlacementSteps(s: GameState, ask: SetupAsk): Generator<Pen
           routes.map(({ r, idx }) => ({ id: String(idx), label: `${r.a} ↔ ${r.b}${r.kind === 'zaxis' ? ' (z-axis)' : ''}` })), String(fb.idx));
         const chosen = routes.find(({ idx }) => String(idx) === pick) ?? fb;
         chosen.r.transports.push(seat);
+        log(s, { seat, msg: `Setup: starting transport on ${chosen.r.a} ↔ ${chosen.r.b}${chosen.r.kind === 'zaxis' ? ' (z-axis)' : ''}` });
       }
     }
     if (s.mode !== 'base+bw') continue;

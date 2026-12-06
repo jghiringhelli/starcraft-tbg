@@ -3,7 +3,7 @@
 // grouped/labelled per decision kind. "Every action a human can choose must be choosable" — this
 // is the UI half of that requirement; the engine half is beginExecution/resumeExecution pausing
 // a generator instead of silently applying a default heuristic for an interactive seat.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PendingChoice } from '../engine/index';
 import type { Fmt } from './labels';
 
@@ -186,6 +186,8 @@ export default function ExecutionDecisionPanel({ choice, onAnswer, fmt = (s) => 
           </div>
         </div>
       );
+    case 'payment':
+      return <PaymentPicker choice={choice} onAnswer={onAnswer} fmt={fmt} />;
     case 'retreatTarget':
       return (
         <div className="execution-decision">
@@ -200,4 +202,64 @@ export default function ExecutionDecisionPanel({ choice, onAnswer, fmt = (s) => 
         </div>
       );
   }
+}
+
+// Payment (p.18-19): the player places one worker per resource on Resource cards of his choice
+// and may force mine (one extra worker beyond a card's capacity, at most twice per card).
+// Pre-filled with the standard payment (permanent resources first, no force mining unless needed).
+export const AUTOPAY_KEY = 'sctbg-autopay';
+type PaymentChoice = Extract<PendingChoice, { kind: 'payment' }>;
+function PaymentPicker({ choice, onAnswer, fmt }: { choice: PaymentChoice; onAnswer: (a: unknown) => void; fmt: Fmt }) {
+  const [plan, setPlan] = useState<Record<string, number>>({ ...choice.defaultPlan });
+  const [autopay, setAutopay] = useState(() => { try { return localStorage.getItem(AUTOPAY_KEY) === '1'; } catch { return false; } });
+  const forced = (id: string, n: number) => Math.max(0, n - (choice.sources.find((x) => x.id === id)?.free ?? 0));
+  const defaultForces = Object.entries(choice.defaultPlan).some(([id, n]) => forced(id, n) > 0);
+  const sent = useRef(false);
+  useEffect(() => {
+    if (autopay && !defaultForces && !sent.current) { sent.current = true; onAnswer(choice.defaultPlan); }
+  }, [autopay, defaultForces, choice, onAnswer]);
+  const paid = (type: 'minerals' | 'gas') => choice.sources.filter((x) => x.type === type).reduce((n, x) => n + (plan[x.id] ?? 0), 0);
+  const ok = paid('minerals') === choice.cost.minerals && paid('gas') === choice.cost.gas;
+  const setN = (id: string, n: number) => setPlan((p) => ({ ...p, [id]: n }));
+  const toggleAuto = (v: boolean) => { setAutopay(v); try { localStorage.setItem(AUTOPAY_KEY, v ? '1' : '0'); } catch { /* private mode */ } };
+  return (
+    <div className="execution-decision payment-picker">
+      <h3>Pay {choice.cost.minerals}💎 {choice.cost.gas}🟢 — {fmt(choice.what)}</h3>
+      <div className="execution-decision__options">
+        <button disabled={!ok} onClick={() => onAnswer(plan)}>Confirm payment</button>
+        <button className="secondary" onClick={() => setPlan({ ...choice.defaultPlan })}>Standard payment</button>
+      </div>
+      <p className="hint">Place one worker per resource on the Resource cards you choose. Beyond a card's capacity you force mine it: the 1st time it becomes partially depleted, the 2nd time it is depleted and removed from the game. Permanent resources cannot be force mined.</p>
+      {(['minerals', 'gas'] as const).filter((t) => choice.cost[t] > 0).map((t) => (
+        <div key={t} className="payment-picker__type">
+          <strong>{t === 'minerals' ? '💎 Minerals' : '🟢 Gas'} {paid(t)}/{choice.cost[t]} {paid(t) === choice.cost[t] ? '✓' : ''}</strong>
+          <table className="payment-picker__table">
+            <tbody>
+              {choice.sources.filter((x) => x.type === t && x.free + x.forceable > 0).map((x) => {
+                const n = plan[x.id] ?? 0;
+                const f = forced(x.id, n);
+                const after = f === 0 ? '' : (x.depletion === 'partial' || f === 2) ? ' ⛔ force mined → DEPLETED' : ' ⚠ force mined → partially depleted';
+                return (
+                  <tr key={x.id} className={f > 0 ? 'payment-picker__forced' : undefined}>
+                    <td>{x.permanent ? x.label : fmt(x.label)}{x.depletion === 'partial' ? ' (partially depleted)' : ''}</td>
+                    <td className="hint">free {x.free}{x.forceable ? ` · +${x.forceable} force` : ''}</td>
+                    <td>
+                      <button className="ghost" aria-label={`Fewer from ${x.label}`} disabled={n <= 0} onClick={() => setN(x.id, n - 1)}>−</button>
+                      <span className="payment-picker__n">{n}</span>
+                      <button className="ghost" aria-label={`More from ${x.label}`} disabled={n >= x.free + x.forceable || paid(t) >= choice.cost[t]} onClick={() => setN(x.id, n + 1)}>+</button>
+                    </td>
+                    <td>{after}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <label className="hint">
+        <input type="checkbox" checked={autopay} onChange={(e) => toggleAuto(e.target.checked)} />
+        {' '}Confirm the standard payment automatically when it needs no force mining (you can turn this off any time)
+      </label>
+    </div>
+  );
 }

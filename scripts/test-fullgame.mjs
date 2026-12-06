@@ -15,7 +15,7 @@
  *
  * Usage: npm run dev (port 5175), then `npm run test:fullgame`.
  * Env: SCENARIOS=id,id (substring filter)  CONCURRENCY=2  HEADED=1  SEED=n  BASE_URL=…
- *      LOCAL_BUDGET_MS=900000  ONLINE_BUDGET_MS=2400000  SHOT_DIR=…
+ *      LOCAL_BUDGET_MS=900000  ONLINE_BUDGET_MS=2400000  SHOT_DIR=…  TRACE=1  ART_DIR=<art folder>
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -86,6 +86,8 @@ async function openPlayer(browser, sc, seat, role, errors) {
 // ------------------------------------------------------------------ setup screen (solo / host)
 async function configureSetup(page, sc) {
   await page.waitForSelector('.mode-card');
+  // ART_DIR=<extracted VASSAL images folder>: load the art like a player would (setup screen).
+  if (process.env.ART_DIR) await page.locator('input[type=file][multiple]').first().setInputFiles(process.env.ART_DIR);
   await page.locator('.mode-card', { hasText: sc.mode === 'base' ? 'Base game only' : 'Base + Brood War expansion' }).click();
   // Add the wanted factions first, then remove the others (the screen keeps at least 2).
   for (const pass of ['add', 'remove']) {

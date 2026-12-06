@@ -216,6 +216,14 @@ function isStageIII(s: GameState): boolean {
 // each tying team's total conquest points (sum of both members), then "use the tiebreakers
 // listed under 'Normal Victory'" (`breakTies`). In standard play this degenerates to the
 // per-faction tiebreak.
+export const SPECIAL_VICTORY_TEXT: Partial<Record<FactionId, string>> = {
+  overmind: 'a base on at least 3 different planets',
+  raynor: 'controls at least 6 areas containing minerals and/or gas',
+  kerrigan: 'controls the required conquest-point areas',
+  mengsk: 'controls every area on 2 planets',
+  tassadar: 'controls more areas than each individual opponent',
+};
+
 export function checkSpecialVictory(s: GameState): Outcome {
   if (!isStageIII(s)) return { over: false };
   const alive = activeFactions(s);

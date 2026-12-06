@@ -1,6 +1,7 @@
 // Game-over banner with the final standing (conquest, bases, resources, workers) and the
 // notices of eliminated factions ("A player with no bases and no units on the board is
 // eliminated", StarCraft_rules.pdf.txt p.12) so nobody has to dig through the log.
+import { useEffect, useRef } from 'react';
 import type { FactionId, GameState } from '../engine/types';
 import { CATALOG } from '../engine/index';
 import { normalThreshold } from '../engine/victory';
@@ -40,6 +41,9 @@ export function EliminationNotices({ game }: { game: GameState }) {
 }
 
 export default function GameOverPanel({ game }: { game: GameState }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const over = !!game.winner;
+  useEffect(() => { if (over) ref.current?.scrollIntoView({ block: 'start' }); }, [over]);
   if (!game.winner) return null;
   const winners = new Set<FactionId>(Array.isArray(game.winner) ? game.winner : [game.winner]);
   const kind = victoryKind(game);
@@ -52,7 +56,7 @@ export default function GameOverPanel({ game }: { game: GameState }) {
     return { fid, f, bases, resources };
   }).sort((a, b) => Number(winners.has(b.fid)) - Number(winners.has(a.fid)) || b.f.conquest - a.f.conquest);
   return (
-    <div className="game-over-banner" role="dialog" aria-label="Game over">
+    <div ref={ref} className="game-over-banner" role="dialog" aria-label="Game over">
       <div className="game-over-banner__title">
         🏆 Game over — {[...winners].map((w) => CATALOG.factions[w]?.leader ?? w).join(' & ')} win{winners.size === 1 ? 's' : ''}
         {kind && <span className="game-over-banner__kind"> · {kind} · round {game.round}</span>}

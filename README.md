@@ -41,14 +41,12 @@ placeholders.
 - The AI is heuristic (per-leader profiles + a planner); it plays legally but is not expert-level.
 
 ### Known rules gaps (help welcome)
-- Force mining is resolved automatically (prefers fresh resource cards) instead of asking the player.
-- Building costs of the core-only buildings use placeholder values (component scans pending).
+- Building costs of the core-only (base game without Brood War) building tokens — Terran Barracks
+  II-III and Starport I-III, Protoss Gateway II-III and Robotics Facility I — are placeholders copied
+  from the Brood War token of the same building/level: no scan of the core tokens was available. If
+  you own the core box, a photo of those token backs fixes it.
 - Brood War per-area unit-type icon limits and the assist-module exemption during retreat/overflow
   are not yet verified against the components.
-- Units destroyed to pay a build cost may currently include units built in the same order.
-- Setup placement happens at the start of round 1 Planning and is not logged; a Mobilize order with
-  no effect is not logged.
-- Board area labels are small; some UI text needs polish.
 
 ## Develop
 This repo expects [`boardgame-kit`](https://github.com/jghiringhelli/boardgame-kit) cloned next to

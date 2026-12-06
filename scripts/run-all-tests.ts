@@ -15,6 +15,7 @@ import {
   legalPlanningActions, placeOrder, runExecution, runRegroup, beginExecution, resumeExecution, beginRegroup, moduleCandidates, buildingCandidates,
   nextPlanningSeat, specialCapacityFor, countPlacedOrders, beginPlaceOrder, beginLeadershipSetup, AI_TAKEOVER,
   orderTokensLeft, regroupBasesTransportsAndResources, legalRetreatDestinations, spendableResources, workersOwned, transportsOwned,
+  defaultPaymentPlan, isValidPaymentPlan, paymentHasChoice,
 } from '../src/engine/game';
 import { clone } from '../src/engine/state';
 import { DRAW_FROM_DECK, cardFace, cardIcons, cardMatchesUnit, cardMatchesOccupant } from '../src/engine/cardFace';
@@ -4559,6 +4560,74 @@ const STAGE3_EVENT_ID = EVENT_CARDS.find((c) => c.stage === 3)!.id;
   check('Spendable: an undepleted card can be force mined twice (+2)', sp.minerals === 1 && sp.forceMinerals === 2 && sp.total === Math.min(f.workerPool, 3));
   f.workerPool = 2;
   check('Spendable: the total is capped by the free workers', spendableResources(f).total === 2);
+}
+{
+  // p.18-19: which Resource cards pay, and whether to force mine, is the player's choice. The
+  // default (AI) follows the rulebook tip: permanent resources first, force mining only if needed.
+  const g = newGame('base', ['raynor', 'overmind'], 12012);
+  const f = g.factions.raynor!;
+  f.permanentResources.forEach((c) => { c.workers = 0; });
+  const permMin = f.permanentResources.findIndex((c) => c.type === 'minerals');
+  const permCap = f.permanentResources[permMin]!.capacity;
+  f.resourceCards = { 'x:0': { areaId: 'x:0', type: 'minerals', capacity: 1, workers: 0, depletion: 'none', permanent: false } } as never;
+  f.workerPool = 10;
+  const def = defaultPaymentPlan(f, { minerals: 1, gas: 0 })!;
+  check('Payment default: permanent resources first, no force mining', def[`perm:${permMin}`] === 1 && !def['x:0']);
+  check('Payment: choosing between permanent and a planet card is a real decision', paymentHasChoice(f, { minerals: 1, gas: 0 }));
+  const needForce = defaultPaymentPlan(f, { minerals: permCap + 2, gas: 0 })!;
+  check('Payment default force mines only what capacity cannot cover', needForce['x:0'] === 2);
+  check('Payment: overpaying is not a valid plan', !isValidPaymentPlan(f, { minerals: 1, gas: 0 }, { [`perm:${permMin}`]: 1, 'x:0': 1 }));
+  check('Payment: permanent resources cannot be force mined', !isValidPaymentPlan(f, { minerals: permCap + 1, gas: 0 }, { [`perm:${permMin}`]: permCap + 1 }));
+  check('Payment: force mining a card twice in one action is legal (p.19)', isValidPaymentPlan(f, { minerals: 3, gas: 0 }, { 'x:0': 3 }));
+
+  // Interactive Build: the human pays a worker by force mining the planet card although the
+  // permanent mineral still had room (e.g. to deplete an area about to be lost, p.19 tip).
+  const home = Object.values(g.planets).find((p) => Object.values(p.areas).some((a) => a.base === 'raynor'))!;
+  const area = Object.values(home.areas).find((a) => a.base === 'raynor')!;
+  f.resourceCards = { [area.id]: { areaId: area.id, type: 'minerals', capacity: 1, workers: 1, depletion: 'none', permanent: false } } as never;
+  let g2 = placeOrder(g, 'raynor', { type: 'placeOrder', planet: home.id, kind: 'build', special: false });
+  let sess = beginExecution(g2, undefined, ['raynor']);
+  let builtOnce = false; let sawPayment = false; let loops = 0;
+  while (!sess.done && loops++ < 100) {
+    const c = sess.pendingChoice!;
+    let a: unknown;
+    if (c.kind === 'option') a = String(c.context).startsWith('event-card-option') ? 'execute' : c.options[0]?.id;
+    else if (c.kind === 'buildUnit') { a = !builtOnce && c.candidates.some((x) => x.id === 'worker') ? 'worker' : 'done'; builtOnce = true; }
+    else if (c.kind === 'payment') { sawPayment = true; a = { [area.id]: 1 }; }
+    sess = resumeExecution(sess, a);
+  }
+  const fc = sess.state!.factions.raynor!;
+  check('Interactive Build pauses for the payment decision', sawPayment);
+  check('A chosen force-mine is applied: card partially depleted, permanent untouched',
+    fc.resourceCards[area.id]?.depletion === 'partial' && fc.permanentResources[permMin]!.workers === 0
+    && Object.values(sess.state!.planets[home.id]!.areas).find((a) => a.id === area.id)!.depletion === 'partial');
+}
+{
+  // p.35 "Tech-required units": "a player can only destroy a unit that existed on the active planet
+  // before the Build order was executed" — a Hydralisk built in this order cannot become a Lurker.
+  const lurkerIds = TECHNOLOGY_CARDS.filter((c) => c.name === 'Lurker Aspect').map((c) => c.id);
+  const morphOffers = (preHydra: boolean): boolean => {
+    const g = newGame('base', ['overmind', 'raynor'], 12013);
+    const f = g.factions.overmind!;
+    f.technologyInPlay.push(...lurkerIds);
+    if (!f.sheet.buildings.includes('zerg-spawning-pool-2')) f.sheet.buildings.push('zerg-spawning-pool-2');
+    f.workerPool = 10;
+    f.permanentResources.forEach((c) => { c.capacity = 5; c.workers = 0; });
+    const home = Object.values(g.planets).find((p) => Object.values(p.areas).some((a) => a.base === 'overmind'))!;
+    const area = Object.values(home.areas).find((a) => a.base === 'overmind')!;
+    area.occupants = area.occupants.filter((o) => o.faction !== 'overmind' || o.unitType !== 'hydralisk');
+    if (preHydra) area.occupants.push({ faction: 'overmind', unitType: 'hydralisk' });
+    let sawMorph = false; let step = 0; let builtHydra = false;
+    const g2 = placeOrder(g, 'overmind', { type: 'placeOrder', planet: home.id, kind: 'build', special: false });
+    runExecution(g2, { buildUnit: { overmind: (_s: FactionId, _p: string, opts: { id: string; kind: string }[]) => {
+      if (step++ === 0) { const h = opts.find((o) => o.id.startsWith('unit:hydralisk')); builtHydra = !!h; return h ? h.id : 'done'; }
+      if (opts.some((o) => o.kind === 'morph')) sawMorph = true;
+      return 'done';
+    } } } as never);
+    return builtHydra && sawMorph ? true : builtHydra ? false : (undefined as never);
+  };
+  check('Lurker: a Hydralisk built in the same Build order cannot be destroyed to build it (p.35)', morphOffers(false) === false);
+  check('Lurker: a Hydralisk that existed before the Build order can be (baseline)', morphOffers(true));
 }
 console.log(failures === 0 ? '\nALL PASS' : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

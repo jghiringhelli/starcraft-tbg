@@ -31,7 +31,10 @@ export function combatCardLines(def: CombatCardDef): { title: string; lines: str
   const edition = def.deckSize ? `card ${def.number}/${def.deckSize} (${def.deckSize === 18 ? 'core' : 'Brood War'} deck)` : '';
   const lines: string[] = [];
   if (def.reinforcement) {
-    lines.push(`Reinforcement: +${def.attack} attack / +${def.defense} health`);
+    lines.push(`Reinforcement: +${def.attackBonus ?? def.attack} attack / +${def.healthBonus ?? def.defense} health`);
+    if (def.requiresOwnBase) lines.push('Only if you have a base in the area of the battle');
+    if (def.requiresFrontLine?.length) lines.push(`Only if your front-line unit is a ${def.requiresFrontLine.map(unitName).join(' or ')}`);
+    if (def.workerToUnavailable) lines.push('If possible, move one of your workers from the Worker Pool to the Unavailable Pool');
   } else {
     lines.push(`Major (front-line unit matches an icon): ${def.attack} attack / ${def.defense} health`);
     if (def.minorAttack !== undefined) lines.push(`Minor (no icon matches): ${def.minorAttack} attack / ${def.minorDefense} health`);

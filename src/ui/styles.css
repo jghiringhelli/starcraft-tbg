@@ -697,3 +697,23 @@ button.danger { border-color: var(--danger); }
 .card-detail__text ul { margin: 0; padding-left: 1.1rem; font-size: 0.82rem; }
 .card-detail__text p { font-size: 0.82rem; margin: 0.2rem 0; }
 .faction-panel__race .team-badge { margin: 0 0 0 0.4rem; text-transform: none; }
+
+.payment-picker__table { border-collapse: collapse; margin: 4px 0 8px; width: 100%; }
+.payment-picker__table td { padding: 2px 6px; vertical-align: middle; }
+.payment-picker__forced td { color: #ffb347; }
+.payment-picker__n { display: inline-block; min-width: 1.6em; text-align: center; font-weight: 600; }
+
+
+.cw-card__text { align-self: stretch; flex: 1; justify-content: flex-start; border-radius: 5px; background: linear-gradient(180deg, #2a3a55 0%, #141b2a 60%); }
+.cw-card__text--terran { background: linear-gradient(180deg, #23456e 0%, #141b2a 65%); }
+.cw-card__text--zerg { background: linear-gradient(180deg, #5a2b4f 0%, #141b2a 65%); }
+.cw-card__text--protoss { background: linear-gradient(180deg, #6b5a22 0%, #141b2a 65%); }
+.cw-card__text .cw-card__icons { padding: 0.15rem 0; border-bottom: 1px solid rgba(255,255,255,0.15); }
+.cw-card__text .cw-card__vals { font-size: 0.95rem; padding: 0.2rem 0; }
+.cw-card__text .cw-card__vals b { font-size: 1.25rem; color: #ffd56a; }
+.cw-card__text .cw-card__cond { text-align: left; line-height: 1.15; }
+.cw-card__edition { margin-top: auto; font-size: 0.55rem; opacity: 0.6; font-style: italic; }
+.dash-hand .cw-card { width: 100%; min-height: 0; aspect-ratio: 63 / 88; }
+.dash-hand .cw-card__text { overflow: hidden; font-size: 0.6rem; gap: 0.1rem; padding: 0.25rem; }
+.dash-hand .cw-card__text .cw-card__vals b { font-size: 1rem; }
+.dash-hand .cw-card__cond { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

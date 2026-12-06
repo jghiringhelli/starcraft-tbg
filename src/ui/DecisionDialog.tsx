@@ -13,7 +13,7 @@ import { orderTokensSummary, type Fmt } from './labels';
 
 const KIND_LABEL: Record<string, string> = {
   mobilize: 'Mobilize', mobilizeMove: 'Mobilize', buildUnit: 'Build', buildUpgrade: 'Build',
-  buildBase: 'Build', research: 'Research', retreatTarget: 'Retreat',
+  buildBase: 'Build', research: 'Research', retreatTarget: 'Retreat', payment: 'Payment',
 };
 
 function optionTitle(context: string | undefined): string {

@@ -15,7 +15,7 @@ export type {
   PlanningAction, PendingChoice, ExecutionSession, ExecutionDecisions,
   MobilizeCandidate, UnitBuildCandidate, TechResearchCandidate, CardPlayCandidate, ReinforcementCandidate,
   RetreatContext, RetreatCandidate, SkirmishPairingContext,
-  LeadershipDecisions, RegroupDecisions, OptionChoice, HumanSeats,
+  LeadershipDecisions, RegroupDecisions, OptionChoice, HumanSeats, PaymentPlan, PaymentSource,
 } from './game';
 export { LEADERSHIP_CARDS, LEADERSHIP_CARDS_BY_ID, LEADERSHIP_CARDS_BY_FACTION_STAGE, pickLeadershipCard } from '../data/decks/leadershipCards';
 export type { LeadershipCardDef, LeadershipStage } from '../data/decks/leadershipCards';

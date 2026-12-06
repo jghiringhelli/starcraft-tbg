@@ -9,6 +9,7 @@ import { useState } from 'react';
 import type { BattleView, FactionId, PendingChoice, SkirmishSideCards, SkirmishView, CardPlayCandidate } from '../engine/index';
 import { CATALOG, DRAW_FROM_DECK, combatCardById, cardIcons } from '../engine/index';
 import { combatCardArt, combatCardBackArt, unitArt } from '../assets/art';
+import { combatCardLines } from './cardText';
 
 const STAGE_LABEL: Record<string, string> = {
   start: 'Start of battle',
@@ -53,12 +54,14 @@ export function CombatCardTile({ cardId, owner, faceUp, note, small }: {
     <div className={`cw-card ${small ? 'cw-card--small' : ''}`}
       title={`${cardIcons(def).map(unitLabel).join(' / ')} — major ${def.attack}/${def.defense}${minor}${def.condition ? ` — ${def.condition}` : ''}`}>
       {img ? <img src={img} alt={def.id} /> : (
-        <div className="cw-card__text">
+        <div className={`cw-card__text cw-card__text--${def.race}`}>
           <div className="cw-card__icons">{def.reinforcement ? 'Reinforcement' : cardIcons(def).map(unitLabel).join(' / ')}</div>
           {def.reinforcement
-            ? <div className="cw-card__vals">+{def.attack} / +{def.defense}</div>
-            : <div className="cw-card__vals"><b>{def.attack}</b> <small>{def.minorAttack}</small> · <small>{def.minorDefense}</small> <b>{def.defense}</b></div>}
-          {def.condition && <div className="cw-card__cond">{def.condition}</div>}
+            ? <div className="cw-card__vals">+{def.attackBonus ?? def.attack} / +{def.healthBonus ?? def.defense}</div>
+            : <div className="cw-card__vals" title="major attack · minor attack / minor health · major health"><b>{def.attack}</b> <small>{def.minorAttack}</small> · <small>{def.minorDefense}</small> <b>{def.defense}</b></div>}
+          {combatCardLines(def).lines.filter((l) => !/^(Major|Minor|Reinforcement:)/.test(l) && !/deck\)$/.test(l))
+            .map((l, i) => <div key={i} className="cw-card__cond">{l}</div>)}
+          {def.deckSize === 18 && <div className="cw-card__edition">core edition · no art in module</div>}
         </div>
       )}
       {note && <div className="cw-card__note">{note}</div>}
