@@ -264,7 +264,7 @@ export type PendingChoice =
   | { kind: 'combatAbility'; seat: FactionId; ability: string; prompt: string; options: AbilityOption[]; battle?: BattleView }
   | { kind: 'retreatTarget'; seat: FactionId; ctx: RetreatContext; candidates: RetreatCandidate[] }
   // Which Resource cards pay a cost and whether to force mine (p.18-19). Answer: a PaymentPlan.
-  | { kind: 'payment'; seat: FactionId; what: string; cost: { minerals: number; gas: number }; sources: PaymentSource[]; defaultPlan: PaymentPlan };
+  | { kind: 'payment'; seat: FactionId; what: string; cost: { minerals: number; gas: number }; sources: PaymentSource[]; defaultPlan: PaymentPlan; scope?: string };
 
 // Resolves one decision point: a synchronous hook (if supplied for this seat) always wins, exactly
 // as before. Otherwise, for a seat NOT flagged `interactive` this returns `fallback()` immediately
@@ -965,6 +965,8 @@ function* resolveBuild(
 ): Generator<PendingChoice, void, unknown> {
   const f = s.factions[seat]!;
   const planet = s.planets[planetId]!;
+  // Identifies this Build order's purchases so the UI can offer "standard payment for the rest of this Build".
+  const payScope = `build:${s.round}:${seat}:${planetId}:${s.log.length}`;
   const hasBase = factionHasBase(s, seat, planetId);
   const hasPresence = hasBase || factionHasPresence(s, seat, planetId);
   if (!hasPresence) { // "the Build order has no effect" (p.20)
@@ -1116,7 +1118,7 @@ function* resolveBuild(
     const useDiscount = discount && discountAvailable && !!opt.discountable;
     const cost = costWith(opt, useDiscount);
     if (!canAfford(f, cost)) break;
-    const unitPlan = yield* choosePayment(s, f, cost, interactive, opt.label);
+    const unitPlan = yield* choosePayment(s, f, cost, interactive, opt.label, payScope);
     pay(s, f, cost, unitPlan);
     if (useDiscount) discountAvailable = false;
     if (opt.id === 'free-worker' || opt.id.startsWith('free-transport:')) makeDoFree = false;
@@ -1187,7 +1189,7 @@ function* resolveBuild(
     if (!c) continue;
     const useDiscount = discount && discountAvailable;
     if (!canAfford(f, costWith(c.cost, useDiscount))) continue;
-    const upPlan = yield* choosePayment(s, f, costWith(c.cost, useDiscount), interactive, `${category}: ${c.label}`);
+    const upPlan = yield* choosePayment(s, f, costWith(c.cost, useDiscount), interactive, `${category}: ${c.label}`, payScope);
     pay(s, f, costWith(c.cost, useDiscount), upPlan);
     if (useDiscount) discountAvailable = false;
     if (category === 'building') applyBuilding(f, c.id); else applyModule(f, c.id);
@@ -1213,7 +1215,7 @@ function* resolveBuild(
       const spot = cands.some((c) => c.areaId === id) ? planet.areas[id] : undefined;
       const useDiscount = discount && discountAvailable;
       if (spot && canAfford(f, costWith(NEW_BASE_COST, useDiscount))) {
-        const basePlan = yield* choosePayment(s, f, costWith(NEW_BASE_COST, useDiscount), interactive, `New base in ${spot.id}`);
+        const basePlan = yield* choosePayment(s, f, costWith(NEW_BASE_COST, useDiscount), interactive, `New base in ${spot.id}`, payScope);
         pay(s, f, costWith(NEW_BASE_COST, useDiscount), basePlan);
         if (useDiscount) discountAvailable = false;
         spot.base = seat;
@@ -3264,12 +3266,12 @@ function pay(s: GameState, f: FactionState, cost: { minerals: number; gas: numbe
 // The payment decision for one purchase: asked only of an interactive seat when more than one
 // legal plan exists; otherwise (AI, headless, no real choice) the default plan is used.
 function* choosePayment(
-  s: GameState, f: FactionState, cost: { minerals: number; gas: number }, interactive: boolean, what: string,
+  s: GameState, f: FactionState, cost: { minerals: number; gas: number }, interactive: boolean, what: string, scope?: string,
 ): Generator<PendingChoice, PaymentPlan | undefined, unknown> {
   if (!interactive || cost.minerals + cost.gas === 0 || !canAfford(f, cost) || !paymentHasChoice(f, cost)) return undefined;
   const defaultPlan = defaultPaymentPlan(f, cost);
   const answer = yield* choose<unknown>(true, undefined,
-    { kind: 'payment', seat: f.id, what, cost: { ...cost }, sources: paymentSources(f), defaultPlan: defaultPlan ?? {} },
+    { kind: 'payment', seat: f.id, what, cost: { ...cost }, sources: paymentSources(f), defaultPlan: defaultPlan ?? {}, ...(scope ? { scope } : {}) },
     () => defaultPlan);
   let plan: unknown = answer;
   if (typeof answer === 'string') { try { plan = JSON.parse(answer); } catch { plan = undefined; } }

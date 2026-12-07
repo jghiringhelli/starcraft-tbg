@@ -45,6 +45,17 @@ const DEV = !!(import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV;
 
 type Landing = 'menu' | 'setup-solo' | 'setup-host' | 'join';
 
+// The action toolbar sticks right below the (also sticky) planning-order tracker, whose height
+// depends on how many seats wrap onto extra lines.
+let turnTrackerObserver: ResizeObserver | undefined;
+function trackTurnTrackerHeight(el: HTMLDivElement | null) {
+  turnTrackerObserver?.disconnect();
+  const root = document.documentElement;
+  if (!el) { root.style.removeProperty('--turn-tracker-h'); return; }
+  turnTrackerObserver = new ResizeObserver(() => root.style.setProperty('--turn-tracker-h', `${el.offsetHeight}px`));
+  turnTrackerObserver.observe(el);
+}
+
 export default function App() {
   const [landing, setLanding] = useState<Landing>('menu');
   const [game, setGame] = useState<GameState | null>(null);
@@ -891,7 +902,7 @@ export default function App() {
 
         <section className="center-column">
           {live.phase === 'planning' && (
-            <div className="turn-tracker">
+            <div className="turn-tracker" ref={trackTurnTrackerHeight}>
               {live.turnOrder.filter((fid) => !live.factions[fid]!.eliminated).map((fid) => {
                 const placed = Object.values(live.planets).flatMap((p) => p.orderStack).filter((o) => o.faction === fid);
                 const isUp = fid === upSeat;

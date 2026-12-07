@@ -426,6 +426,15 @@ export class Driver {
     await this.shot('viewport-1024');
     c.record('Responsive: 1024×768 keeps the board visible without horizontal scroll', fit.board > 200 && fit.overflowX <= 1,
       `board ${Math.round(fit.board)}px, horizontal overflow ${fit.overflowX}px`);
+    await page.setViewportSize({ width: 720, height: 900 });
+    await page.waitForTimeout(250);
+    const narrow = await page.evaluate(() => ({
+      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      board: document.querySelector('.galaxy-map-viewport')?.getBoundingClientRect().width ?? 0,
+    }));
+    await this.shot('viewport-720');
+    c.record('Responsive: 720px-wide window stacks the panels with a full-width board', narrow.board > 600 && narrow.overflowX <= 1,
+      `board ${Math.round(narrow.board)}px, horizontal overflow ${narrow.overflowX}px`);
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.waitForTimeout(250);
   }

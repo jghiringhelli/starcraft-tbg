@@ -10,9 +10,10 @@
 // exactly as printed to the specific named unit pairing on that card (e.g. the Valkyrie's
 // 'w/ Goliath, +2 Att vs fly, Fly Splash' row applies only when paired with a Goliath, not to
 // the Valkyrie's other rows) — this scoping is preserved 1:1 in `condition`/`keywords` below.
-// KNOWN LIMITATION: the reference sheet does not print a physical copy-count per row (unlike
-// Technology cards, which do show "(xN)"), so the exact number of duplicate physical cards per
-// row is not derivable from this source and is not modeled here (each row = 1 logical entry).
+// Copies: every starting combat card is individually numbered on the physical card ("N/18" in
+// the core game, "N/20" with Brood War), so each row is exactly one physical card and the
+// starting deck is 18 (core) or 20 (core + Brood War) cards per race, as built by
+// startingCombatDeck().
 
 import type { Race, Expansion, UnitType, EffectKey, Meta } from '../../engine/types';
 

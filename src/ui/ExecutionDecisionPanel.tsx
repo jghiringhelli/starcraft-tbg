@@ -7,10 +7,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { PendingChoice } from '../engine/index';
 import type { Fmt } from './labels';
 
-export default function ExecutionDecisionPanel({ choice, onAnswer, fmt = (s) => s ?? '' }: {
+export default function ExecutionDecisionPanel({ choice, onAnswer, fmt = (s) => s ?? '', round }: {
   choice: PendingChoice;
   onAnswer: (answer: unknown) => void;
   fmt?: Fmt;
+  round?: number;
 }) {
   // Special Build order: the player decides which single purchase gets the 1-resource discount.
   const [useDiscount, setUseDiscount] = useState(false);
@@ -103,18 +104,7 @@ export default function ExecutionDecisionPanel({ choice, onAnswer, fmt = (s) => 
         </div>
       );
     case 'option':
-      return (
-        <div className="execution-decision">
-          <h3>{fmt(choice.prompt)}</h3>
-          <div className="execution-decision__options execution-decision__options--column">
-            {choice.options.map((o) => (
-              <button key={o.id} className={o.id === 'skip' || o.id === 'no' ? 'secondary' : undefined} onClick={() => onAnswer(o.id)}>
-                {fmt(o.label)}
-              </button>
-            ))}
-          </div>
-        </div>
-      );
+      return <OptionPicker choice={choice} onAnswer={onAnswer} fmt={fmt} round={round} />;
     case 'research':
       return (
         <div className="execution-decision">
@@ -204,10 +194,44 @@ export default function ExecutionDecisionPanel({ choice, onAnswer, fmt = (s) => 
   }
 }
 
+// Optional abilities asked again and again (Liftoff on every Mobilize, ...): the player may decline
+// and ask not to be asked about the same thing again until the end of the round (opt-in, per seat).
+const DECLINE_IDS = ['skip', 'no'];
+const declineKey = (round: number | undefined, seat: string, context: string) => `sctbg-decline:${round ?? '?'}:${seat}:${context}`;
+type OptionChoiceT = Extract<PendingChoice, { kind: 'option' }>;
+function OptionPicker({ choice, onAnswer, fmt, round }: { choice: OptionChoiceT; onAnswer: (a: unknown) => void; fmt: Fmt; round?: number }) {
+  const decline = choice.options.find((o) => DECLINE_IDS.includes(o.id));
+  const key = declineKey(round, choice.seat, choice.context);
+  const remembered = (() => { try { return !!decline && round !== undefined && sessionStorage.getItem(key) === decline.id; } catch { return false; } })();
+  const sent = useRef(false);
+  useEffect(() => { if (remembered && decline && !sent.current) { sent.current = true; onAnswer(decline.id); } }, [remembered, decline, onAnswer]);
+  return (
+    <div className="execution-decision">
+      <h3>{fmt(choice.prompt)}</h3>
+      <div className="execution-decision__options execution-decision__options--column">
+        {choice.options.map((o) => (
+          <button key={o.id} className={DECLINE_IDS.includes(o.id) ? 'secondary' : undefined} onClick={() => onAnswer(o.id)}>
+            {fmt(o.label)}
+          </button>
+        ))}
+        {decline && round !== undefined && (
+          <button className="ghost" title="Answers the same way, without asking, every time this question comes up again this round"
+            onClick={() => { try { sessionStorage.setItem(key, decline.id); } catch { /* private mode */ } sent.current = true; onAnswer(decline.id); }}>
+            {fmt(decline.label)} — and don't ask again this round
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // Payment (p.18-19): the player places one worker per resource on Resource cards of his choice
 // and may force mine (one extra worker beyond a card's capacity, at most twice per card).
 // Pre-filled with the standard payment (permanent resources first, no force mining unless needed).
 export const AUTOPAY_KEY = 'sctbg-autopay';
+// Build order (scope) for which the player chose "standard payment for the rest of this Build".
+const AUTOPAY_SCOPE_KEY = 'sctbg-autopay-scope';
+const scopeAutopay = (scope?: string) => { try { return !!scope && sessionStorage.getItem(AUTOPAY_SCOPE_KEY) === scope; } catch { return false; } };
 type PaymentChoice = Extract<PendingChoice, { kind: 'payment' }>;
 function PaymentPicker({ choice, onAnswer, fmt }: { choice: PaymentChoice; onAnswer: (a: unknown) => void; fmt: Fmt }) {
   const [plan, setPlan] = useState<Record<string, number>>({ ...choice.defaultPlan });
@@ -216,7 +240,7 @@ function PaymentPicker({ choice, onAnswer, fmt }: { choice: PaymentChoice; onAns
   const defaultForces = Object.entries(choice.defaultPlan).some(([id, n]) => forced(id, n) > 0);
   const sent = useRef(false);
   useEffect(() => {
-    if (autopay && !defaultForces && !sent.current) { sent.current = true; onAnswer(choice.defaultPlan); }
+    if ((autopay || scopeAutopay(choice.scope)) && !defaultForces && !sent.current) { sent.current = true; onAnswer(choice.defaultPlan); }
   }, [autopay, defaultForces, choice, onAnswer]);
   const paid = (type: 'minerals' | 'gas') => choice.sources.filter((x) => x.type === type).reduce((n, x) => n + (plan[x.id] ?? 0), 0);
   const ok = paid('minerals') === choice.cost.minerals && paid('gas') === choice.cost.gas;
@@ -228,6 +252,12 @@ function PaymentPicker({ choice, onAnswer, fmt }: { choice: PaymentChoice; onAns
       <div className="execution-decision__options">
         <button disabled={!ok} onClick={() => onAnswer(plan)}>Confirm payment</button>
         <button className="secondary" onClick={() => setPlan({ ...choice.defaultPlan })}>Standard payment</button>
+        {choice.scope && !defaultForces && (
+          <button className="secondary" title="Pays this and every later purchase of this Build order with the standard payment, unless it would need force mining"
+            onClick={() => { try { sessionStorage.setItem(AUTOPAY_SCOPE_KEY, choice.scope!); } catch { /* private mode */ } sent.current = true; onAnswer(choice.defaultPlan); }}>
+            Standard payment for the rest of this Build
+          </button>
+        )}
       </div>
       <p className="hint">Place one worker per resource on the Resource cards you choose. Beyond a card's capacity you force mine it: the 1st time it becomes partially depleted, the 2nd time it is depleted and removed from the game. Permanent resources cannot be force mined.</p>
       {(['minerals', 'gas'] as const).filter((t) => choice.cost[t] > 0).map((t) => (

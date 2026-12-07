@@ -91,7 +91,7 @@ export default function DecisionDialog({ choice, game, fmt, locked, onAnswer }: 
         <div className="dlg-body" ref={bodyRef}>
           {locked
             ? <p className="hint net-awaiting">Sent — waiting for the host…</p>
-            : <ExecutionDecisionPanel choice={choice} onAnswer={onAnswer} fmt={fmt} />}
+            : <ExecutionDecisionPanel choice={choice} onAnswer={onAnswer} fmt={fmt} round={game.round} />}
         </div>
       </div>
     </div>

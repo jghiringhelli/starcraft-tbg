@@ -227,6 +227,30 @@ interface Props {
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 
+// Highlights the areas whose units, base, installation or guard changed with the last state update
+// (a move, a battle, a build...), so every player can follow what just happened on the board.
+function areaSignature(a: GameState['planets'][string]['areas'][string]): string {
+  return JSON.stringify([a.occupants.map((o) => `${o.faction}:${o.unitType}`).sort(), a.base ?? '', a.installation ?? '', a.guard ?? '']);
+}
+function useChangedAreas(game: Pick<GameState, 'planets'>): Set<string> {
+  const prev = useRef<Map<string, string> | null>(null);
+  const [changed, setChanged] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const now = new Map<string, string>();
+    for (const p of Object.values(game.planets)) for (const a of Object.values(p.areas)) now.set(a.id, areaSignature(a));
+    const before = prev.current;
+    prev.current = now;
+    if (!before) return;
+    const diff = new Set<string>();
+    for (const [id, sig] of now) if (before.has(id) && before.get(id) !== sig) diff.add(id);
+    if (diff.size === 0) return;
+    setChanged(diff);
+    const t = setTimeout(() => setChanged(new Set()), 4000);
+    return () => clearTimeout(t);
+  }, [game]);
+  return changed;
+}
+
 export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selectablePlanets, factions, pendingActionKind, onPendingActionConsumed, focusPlanet, viewers = [] }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -248,6 +272,8 @@ export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selecta
   const [manualPos, setManualPos] = useState<Record<string, { x: number; y: number }>>(loadManualLayout);
   const [layoutLocked, setLayoutLocked] = useState(() => localStorage.getItem(LOCK_STORE_KEY) !== 'false');
   const cardDragRef = useRef<{ id: string; x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
+
+  const changedAreas = useChangedAreas(game);
 
   const byPlanet = useMemo(() => {
     const m = new Map<string, PlanningAction[]>();
@@ -649,7 +675,7 @@ export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selecta
                       <path
                         key={area.id}
                         d={d}
-                        className={`planet-sprite__area planet-sprite__area--${area.yields} ${clickable ? 'planet-sprite__area--clickable' : ''}`}
+                        className={`planet-sprite__area planet-sprite__area--${area.yields} ${clickable ? 'planet-sprite__area--clickable' : ''} ${changedAreas.has(area.id) ? 'planet-sprite__area--changed' : ''}`}
                       >
                         <title>{areaTooltip(area, factions) + (planetActionPreview(planet.id, legal) ?? '')}</title>
                       </path>
@@ -699,7 +725,7 @@ export default function BoardPanel({ game, legal, onAct, onSelectPlanet, selecta
                   return (
                     <button
                       type="button"
-                      className={`planet-sprite__satellite planet-sprite__area--${area.yields} ${clickable ? 'planet-sprite__area--clickable' : ''}`}
+                      className={`planet-sprite__satellite planet-sprite__area--${area.yields} ${clickable ? 'planet-sprite__area--clickable' : ''} ${changedAreas.has(area.id) ? 'planet-sprite__satellite--changed' : ''}`}
                       onClick={cardClick ? (e) => { e.stopPropagation(); cardClick(); } : undefined}
                       title={areaTooltip(area, factions) + (planetActionPreview(planet.id, legal) ?? '')}
                     >
