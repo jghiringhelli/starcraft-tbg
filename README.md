@@ -45,6 +45,11 @@ placeholders.
   II-III and Starport I-III, Protoss Gateway II-III and Robotics Facility I — are placeholders copied
   from the Brood War token of the same building/level: no scan of the core tokens was available. If
   you own the core box, a photo of those token backs fixes it.
+- Core-only card art: the module is the Brood War edition. Core cards whose Brood War reprint only
+  adds expansion units (Zerg 6 and 14, Protoss 1, 2 and 9; Lockdown, Dark Swarm) reuse the reprint's
+  art, while the game still applies the core values. Cards the reprint changed for core units
+  (Terran 4, 5, 15, 17, 18; Zerg 10-12; Siege Mode, Metabolic Boost, Improved Flyer Attack,
+  Increased Reaver Capacity, Guardian Aspect, Summon Archon) show a text card until scans exist.
 - Brood War per-area unit-type icon limits and the assist-module exemption during retreat/overflow
   are not yet verified against the components.
 

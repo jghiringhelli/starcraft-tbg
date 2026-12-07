@@ -151,6 +151,9 @@ export const BW_REMOVED_CORE_NUMBERS: Record<Race, number[]> = {
 
 // Starting Combat deck of a race for the chosen mode: base = the 18 core cards; base+bw = the core
 // cards not removed by Brood War plus the 20-card-deck additions.
+// Art: the removed core cards are kept "for any future uses of the core game" (BW p.5), so base mode
+// always uses the core values. Core cards whose N/20 reprint only adds expansion units (Zerg 6, 14;
+// Protoss 1, 2, 9) reuse the reprint's image; the others have no image until scanned.
 export function startingCombatDeck(race: Race, mode: 'base' | 'base+bw'): CombatCardDef[] {
   const own = COMBAT_CARDS.filter((c) => c.race === race);
   if (mode === 'base') return own.filter((c) => c.deckSize === 18);
